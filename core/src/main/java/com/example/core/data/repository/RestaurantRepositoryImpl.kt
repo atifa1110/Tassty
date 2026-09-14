@@ -27,15 +27,15 @@ class RestaurantRepositoryImpl @Inject constructor(
     }
 
     override fun getRecommendedRestaurants(fetchFromRemote: Boolean): Flow<TasstyResponse<List<Restaurant>>> = flow {
-            val (cachedData, cachedMeta) = cache.getWithMeta(META_KEY_RECOMMENDED)
-            if (cachedData.isNotEmpty()) {
-                emit(
-                    TasstyResponse.Success(
-                        data = cachedData.map { it.toDomain() },
-                        meta = cachedMeta ?: Meta(0, "", "", null)
-                    )
+        val (cachedData, cachedMeta) = cache.getWithMeta(META_KEY_RECOMMENDED)
+        if (cachedData.isNotEmpty()) {
+            emit(
+                TasstyResponse.Success(
+                    data = cachedData.map { it.toDomain() },
+                    meta = cachedMeta ?: Meta(0, "", "", null)
                 )
-            }
+            )
+        }
 
         val shouldFetch = cachedData.isEmpty() || fetchFromRemote
         if (shouldFetch) {
@@ -59,7 +59,7 @@ class RestaurantRepositoryImpl @Inject constructor(
                 else -> {}
             }
         }
-        }.flowOn(Dispatchers.IO)
+    }.flowOn(Dispatchers.IO)
 
     override fun getRecommendedCategoryRestaurants(categoryId:String): Flow<TasstyResponse<List<Restaurant>>> = flow {
         emit(TasstyResponse.Loading())
@@ -110,5 +110,3 @@ class RestaurantRepositoryImpl @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 }
-
-

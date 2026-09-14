@@ -47,7 +47,7 @@ Aplikasi ini menerapkan **Clean Architecture** dengan pemisahan modul (**Multi-m
 
 **Security & Data Encryption:**
 - **Local Database Encryption:** Mengamankan database **Room** menggunakan **SQLCipher**, memastikan data di dalam storage terenkripsi sepenuhnya.
-- **Secure Preference Storage:** Mengganti `SharedPreferences` standar dengan **EncryptedSharedPreferences** (Jetpack Security) untuk menyimpan *sensitive tokens* (JWT) dan *user session* secara aman menggunakan enkripsi berbasis hardware (AES-256).
+- **Advanced Secure DataStore with Google Tink:** Mengintegrasikan `Preferences DataStore` dengan **Google Tink** untuk manajemen sesi. Menggunakan **MasterKey** berbasis hardware guna mengelola kunci enkripsi melalui **Android Keystore**, serta menerapkan skema **AES256_GCM** untuk mengenkripsi *sensitive tokens* (JWT) sebelum disimpan secara *asynchronous*.
 
 ---
 

@@ -89,7 +89,7 @@ val ErrorBackground = Color(0xFF410E27)
 val DarkPink = Color(0xFF410E27)
 val DarkOrange = Color(0xFF422604)
 val DarkBlue = Color(0xFF201354)
-val DArkGreen =Color(0xFF1C392E)
+val DarkGreen =Color(0xFF1C392E)
 
 data class CustomColors(
     val background: Color,

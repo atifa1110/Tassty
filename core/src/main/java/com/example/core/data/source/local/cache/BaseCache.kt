@@ -1,6 +1,5 @@
 package com.example.core.data.source.local.cache
 
-import android.util.Log
 import com.example.core.data.source.remote.network.Meta
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

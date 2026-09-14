@@ -106,6 +106,7 @@ class UserRepositoryImpl @Inject constructor(
 
 
     override fun saveCardInfo(paymentMethodId: String, color: String, background: String): Flow<TasstyResponse<String>> = flow {
+        emit(TasstyResponse.Loading())
         val response = userNetworkDataSource.saveCardToBackend(paymentMethodId,color,background)
         when(response){
             is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
@@ -115,6 +116,8 @@ class UserRepositoryImpl @Inject constructor(
     }.flowOn(Dispatchers.IO)
 
     override fun getUserCard(): Flow<TasstyResponse<List<CardUser>>> = flow {
+        emit(TasstyResponse.Loading())
+
         val response = userNetworkDataSource.getUserCard()
         when(response){
             is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))

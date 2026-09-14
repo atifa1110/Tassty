@@ -91,7 +91,7 @@ class DetailRepositoryImpl @Inject constructor(
 
         val response = dataSource.getDetailMenu(menuId)
         when(response){
-            is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
+            is TasstyResponse.Error -> emit(TasstyResponse .Error(response.meta))
             is TasstyResponse.Success -> {
                 emit(TasstyResponse.Success(response.data?.toDomain(), response.meta))
             }

@@ -70,7 +70,6 @@ class CategoryRepositoryImpl @Inject constructor(
                     )
                 )
             }
-
             is TasstyResponse.Error -> emit(TasstyResponse.Error(result.meta))
             else -> {}
         }

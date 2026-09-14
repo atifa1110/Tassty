@@ -40,8 +40,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.core.data.source.remote.network.Resource
 import com.example.core.ui.model.DetailOrderUiModel
+import com.example.core.ui.model.OrderStatus
 import com.example.core.ui.model.RouteOrderUiModel
 import com.example.tassty.R
 import com.example.tassty.component.BackTopAppBar
@@ -75,6 +80,7 @@ import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
+import kotlinx.coroutines.delay
 
 @Composable
 fun OrderProcessScreen(
@@ -132,9 +138,16 @@ fun OrderProcessContent(
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
-        MapArea(
-            uiState = uiState
-        )
+
+        if(uiState.detail.data?.status == OrderStatus.ON_DELIVERY){
+            MapArea(
+                uiState = uiState
+            )
+        }else{
+            Progress(
+                status = uiState.detail.data?.status
+            )
+        }
 
         BackTopAppBar(onBackClick = onNavigateBack)
 
@@ -143,6 +156,50 @@ fun OrderProcessContent(
             detail = order,
             onMessageClick = onMessageClick
         )
+    }
+}
+
+@Composable
+fun Progress(
+    status: OrderStatus?
+){
+    Box(modifier = Modifier.fillMaxSize()
+        .background(LocalCustomColors.current.selectedOrangeStroke)
+    ){
+        val composition by rememberLottieComposition(
+            LottieCompositionSpec.RawRes(
+                if(status == OrderStatus.PLACED || status == OrderStatus.PREPARING)
+                R.raw.cooking else R.raw.order_delivery
+            )
+        )
+
+        val progress by animateLottieCompositionAsState(
+            composition = composition,
+            iterations = 1
+        )
+
+        LaunchedEffect(progress) {
+            if (progress == 1f) {
+                delay(800)
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(100.dp))
+                LottieAnimation(
+                    composition = composition,
+                    progress = { progress },
+                    modifier = Modifier.size(400.dp,400.dp)
+                )
+            }
+        }
+
+
     }
 }
 
@@ -350,10 +407,10 @@ fun OrderProcessExpandedContent(
     }
 }
 
-//@Preview(showBackground = true, name = "Light Mode")
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun OrderProcessLightPreview(){
-    TasstyTheme{
+    TasstyTheme(darkTheme = false){
         OrderProcessContent(
             uiState = OrderProcessUiState(
                 detail = Resource(data = OrderPreviewData.detailOrder),

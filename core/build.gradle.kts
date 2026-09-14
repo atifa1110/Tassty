@@ -124,4 +124,5 @@ dependencies {
     }
 
     androidTestImplementation(libs.mockk.android)
+    testImplementation(kotlin("test"))
 }

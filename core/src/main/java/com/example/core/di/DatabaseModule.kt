@@ -23,29 +23,13 @@ import net.sqlcipher.database.SupportFactory
 import java.util.UUID
 import javax.inject.Singleton
 import kotlin.text.toByteArray
+import net.sqlcipher.database.SQLiteDatabase
 
 private const val PASS_PREFERENCES_NAME = "secure_pass_preferences"
 
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-
-    @Singleton
-    @Provides
-    fun provideDatabase(
-        @ApplicationContext context: Context,
-        @DatabasePassphrase passphrase: ByteArray
-    ): AppDatabase {
-        val factory = SupportFactory(passphrase)
-
-        return Room.databaseBuilder(
-            context,
-            AppDatabase::class.java,
-            "tassty_db"
-        ).openHelperFactory(factory)
-            .fallbackToDestructiveMigration(false)
-            .build()
-    }
 
     @DatabasePassphrase
     @Provides
@@ -70,6 +54,36 @@ object DatabaseModule {
         }
 
         return password.toByteArray()
+    }
+
+//    @Singleton
+//    @Provides
+//    fun provideDatabase(
+//        @ApplicationContext context: Context
+//    ): AppDatabase {
+//        return Room.databaseBuilder(
+//            context,
+//            AppDatabase::class.java,
+//            "tassty_db"
+//        ).build()
+//    }
+
+    @Singleton
+    @Provides
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+        @DatabasePassphrase passphrase: ByteArray
+    ): AppDatabase {
+        SQLiteDatabase.loadLibs(context)
+        val factory = SupportFactory(passphrase)
+
+        return Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            "tassty_db"
+        ).openHelperFactory(factory)
+            .fallbackToDestructiveMigration(false)
+            .build()
     }
 
     @Singleton

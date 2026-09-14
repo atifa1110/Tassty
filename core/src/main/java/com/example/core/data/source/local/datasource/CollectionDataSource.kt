@@ -58,7 +58,7 @@ class CollectionDataSource @Inject constructor(
         menu: MenuEntity,
         restaurant: RestaurantEntity,
         collectionIds: List<String>
-    ){
+    ){ 
         try {
             // Ensure parent is exist
             restaurantDao.upsert(restaurant)

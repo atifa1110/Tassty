@@ -8,5 +8,4 @@ import com.example.core.data.source.local.database.entity.RestaurantEntity
 
 @Dao
 interface RestaurantDao : BaseDao<RestaurantEntity>{
-
 }

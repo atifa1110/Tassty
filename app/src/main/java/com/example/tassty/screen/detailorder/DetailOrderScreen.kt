@@ -196,7 +196,7 @@ fun DetailOrderContent(
 }
 
 
-//@Preview(showBackground = true, name = "Light Mode")
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun DetailOrderLightPreview() {
     TasstyTheme{

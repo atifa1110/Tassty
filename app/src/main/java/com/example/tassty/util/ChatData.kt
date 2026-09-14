@@ -69,7 +69,7 @@ object ChatData {
             text = "I can't seem to find the location",
             senderName = "Henry",
             senderImage = "",
-            date = "Today",
+            date = "Yesterday",
             time = "09:35 AM",
             isSeen = true,
             isMine = false,

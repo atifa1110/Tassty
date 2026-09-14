@@ -140,7 +140,4 @@ class AuthDataStore @Inject constructor(
         }
     }
 
-    suspend fun clearAuthStatus() {
-        dataStore.edit { it.clear() }
-    }
 }

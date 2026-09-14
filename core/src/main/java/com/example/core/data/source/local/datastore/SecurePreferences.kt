@@ -14,16 +14,14 @@ import javax.inject.Singleton
 class SecurePreferences @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    // 1. Inisialisasi MasterKey (KeyStore Android)
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
 
-    // 2. Setup Tink KeysetManager (Ini yang bikin enkripsi String jadi satu pintu)
     private val aead: Aead = AndroidKeysetManager.Builder()
         .withSharedPref(context, "tink_keyset", "tink_prefs")
         .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
-        .withMasterKeyUri("android-keystore://${MasterKey.DEFAULT_MASTER_KEY_ALIAS}")
+        .withMasterKeyUri("android-keystore://${masterKey}")
         .build()
         .keysetHandle
         .getPrimitive(Aead::class.java)

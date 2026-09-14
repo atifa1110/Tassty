@@ -75,6 +75,10 @@ import com.example.tassty.ui.theme.TasstyTheme
 import com.example.tassty.util.ChatData
 import com.example.tassty.util.OrderPreviewData
 import io.getstream.chat.android.models.User
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 
 @Composable
 fun MessageScreen(
@@ -141,9 +145,7 @@ fun MessageContent(
     Scaffold (
         containerColor = LocalCustomColors.current.background,
         topBar = {
-            Column(modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()) {
+            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
                 ChatTopBar(
                     user = uiState.user,
                     onBackClick = onNavigateBack,
@@ -241,7 +243,7 @@ fun MessageContent(
                 ),
                 reverseLayout = true
             ) {
-                uiState.groupedMessages.forEach { (date,messagesInDate) ->
+                uiState.groupedMessages.entries.reversed().forEach { (date,messagesInDate) ->
                     if(messagesInDate.isEmpty()){
                         item {
                             Text(
@@ -255,7 +257,6 @@ fun MessageContent(
                         }
                     }
                     items(messagesInDate) { message ->
-
                         ChatBubble(
                             message = message,
                             onImageClick= { onImageClick(message)}
@@ -312,7 +313,10 @@ fun MessageLightPreview(){
     TasstyTheme {
         MessageContent(
             uiState = MessageUiState(
-                //groupedMessages = ChatData.dummyMessages.groupBy { it.date },
+                groupedMessages = ChatData.dummyMessages
+                    .groupBy { it.date }
+                    .mapValues { it.value.toImmutableList() }
+                    .toImmutableMap(),
                 isLoading = false,
                 sendMessage = "",
                 order = Resource(data = OrderPreviewData.orderUiList[0]),

@@ -89,7 +89,6 @@ class MenuRepositoryImpl @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-
     override suspend fun runDatabaseMaintenance() {
         withContext(Dispatchers.IO){
             cleanDataSource.cleanupOrphanedData()

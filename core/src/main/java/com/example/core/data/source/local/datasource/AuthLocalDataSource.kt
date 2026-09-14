@@ -15,8 +15,4 @@ class AuthLocalDataSource @Inject constructor(
     suspend fun getAccessToken(): String? {
         return authDataStore.authStatus.map { it.accessToken }.firstOrNull()
     }
-
-    suspend fun getRefreshToken(): String? {
-        return authDataStore.authStatus.map { it.refreshToken }.firstOrNull()
-    }
 }

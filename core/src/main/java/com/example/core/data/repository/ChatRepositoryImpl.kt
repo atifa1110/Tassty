@@ -32,13 +32,11 @@ class ChatRepositoryImpl @Inject constructor(
     private val dataSource: ChatStreamDataSource
 ) : ChatRepository {
 
+    private val tag = "ChatFlowLog"
+
     override fun isChatReady(): Flow<Boolean> {
         return dataSource.observeConnectionState()
             .flowOn(Dispatchers.IO)
-    }
-
-    override fun getCurrentUserId(): String {
-        return dataSource.getCurrentUserId()
     }
 
     override suspend fun connectStreamUser(
@@ -54,13 +52,13 @@ class ChatRepositoryImpl @Inject constructor(
             emit(TasstyResponse.Error(Meta(code = 0, status = "", message = "Stream Token is missing")))
             return@flow
         }
-        val user = User(id = userId, name = userName, image = image,extraData = mutableMapOf("user_role" to userRole))
+        val user = User(id = userId, name = userName, image = image, extraData = mutableMapOf("user_role" to userRole))
         val result = dataSource.connectStreamUser(user, token)
 
         if (result.isSuccess) {
-            emit(TasstyResponse.Success("Connect Stream Success", Meta(code = 200, status = "", message = "Chat Connected")))
+            emit(TasstyResponse.Success("Connect Stream Success", Meta(code = 200, status = "success", message = "Chat Connected")))
         } else {
-            emit(TasstyResponse.Error(Meta(code = 0, status = "", message = result.errorOrNull()?.message ?: "Connect Stream Failed")))
+            emit(TasstyResponse.Error(Meta(code = 0, status = "error", message = result.errorOrNull()?.message ?: "Connect Stream Failed")))
         }
     }.catch { e ->
         emit(TasstyResponse.Error(Meta(code = 0, status = "", message =  e.message ?: "System Error")))
@@ -108,21 +106,31 @@ class ChatRepositoryImpl @Inject constructor(
     override fun getChatChannels(): Flow<TasstyResponse<List<Chat>>> {
         val currentUserId = dataSource.getCurrentUserId()
         return dataSource.watchChannels()
-            .map<List<Channel>, TasstyResponse<List<Chat>>> { channels ->
-                val domainChannels = channels.map { it.toDomain(currentUserId = currentUserId) }
+            .map { channels ->
                 TasstyResponse.Success(
-                    data = domainChannels,
-                    meta = Meta(code = 200, status = "Success", message = "Channels Fetched")
-                )
+                    data = channels.map { it.toDomain(currentUserId) },
+                    meta = Meta(
+                        code = 200,
+                        status = "Success",
+                        message = "Channels Fetched"
+                    )
+                ) as TasstyResponse<List<Chat>>
             }
             .onStart {
                 emit(TasstyResponse.Loading())
             }
             .catch { e ->
-                emit(TasstyResponse.Error(
-                    meta = Meta(code = 500, status = "error", message = e.message ?: "Fetch Error")
-                ))
-            }.flowOn(Dispatchers.IO)
+                emit(
+                    TasstyResponse.Error(
+                        meta = Meta(
+                            code = 500,
+                            status = "Error",
+                            message = e.message ?: "Fetch Error"
+                        )
+                    )
+                )
+            }
+            .flowOn(Dispatchers.IO)
     }
 
     override suspend fun deleteChannel(channelId: String): Flow<TasstyResponse<String>> = flow {
@@ -147,7 +155,6 @@ class ChatRepositoryImpl @Inject constructor(
     override fun getChatMessages(channelId: String): Flow<TasstyResponse<List<Message>>> {
         val currentUserId = dataSource.getCurrentUserId()
 
-        val TAG = "ChatFlowLog"
         return dataSource.watchMessages(channelId)
             .map<List<io.getstream.chat.android.models.Message>, TasstyResponse<List<Message>>> { messages ->
                 val filteredMessages = messages.filterNot { streamMsg ->
@@ -161,7 +168,7 @@ class ChatRepositoryImpl @Inject constructor(
                     streamMsg.toDomain(currentUserId)
                 }
 
-                Log.d(TAG, "Berhasil mapping ke Domain. Total: ${domainData.size} pesan")
+                Log.d(tag, "Berhasil mapping ke Domain. Total: ${domainData.size} pesan")
 
                 TasstyResponse.Success(
                     domainData,
@@ -169,11 +176,11 @@ class ChatRepositoryImpl @Inject constructor(
                 )
             }
             .onStart {
-                Log.d(TAG, "0. Memulai Flow getChatMessages untuk channel: $channelId")
+                Log.d(tag, "0. Memulai Flow getChatMessages untuk channel: $channelId")
                 emit(TasstyResponse.Loading())
             }
             .catch { e ->
-                Log.e(TAG, "X. Terjadi Error: ${e.message}")
+                Log.e(tag, "X. Terjadi Error: ${e.message}")
                 emit(TasstyResponse.Error(
                     meta = Meta(code = 500, status = "error", message = e.message ?: "Fetch Error")
                 ))

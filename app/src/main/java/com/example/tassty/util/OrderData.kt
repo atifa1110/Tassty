@@ -73,7 +73,7 @@ object OrderPreviewData {
         userAddress = UserData.addresses[0],
         restaurant = RestaurantPreviewData.restaurants[0].toUiModel(),
         userId = "",
-        status = OrderStatus.PLACED,
+        status = OrderStatus.COMPLETED,
         totalPrice = 15000,
         deliveryFee = 0,
         discount = 10000,

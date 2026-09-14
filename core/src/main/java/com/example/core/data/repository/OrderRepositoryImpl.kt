@@ -51,8 +51,6 @@ class OrderRepositoryImpl @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-
-
     override fun createOrder(request: OrderRequest): Flow<TasstyResponse<String>> = flow {
         emit(TasstyResponse.Loading())
 
@@ -106,6 +104,7 @@ class OrderRepositoryImpl @Inject constructor(
             .filter { it == orderId }
             .onStart { emit(orderId) }
             .transform { id ->
+                emit(TasstyResponse.Loading())
                 val result = dataSource.getDetailOrder(orderId=id)
                 emit(when(result) {
                     is TasstyResponse.Success -> TasstyResponse.Success(result.data?.toDomain(), result.meta)

@@ -17,7 +17,8 @@ class SearchRepositoryImpl @Inject constructor(
     private val dataSource: SearchNetworkDataSource
 ): SearchRepository{
 
-    override fun getSearchRestaurants(filter: RestaurantSearchFilter): Flow<TasstyResponse<List<RestaurantWithMenu>>> = flow {
+    override fun getSearchRestaurants(filter: RestaurantSearchFilter):
+            Flow<TasstyResponse<List<RestaurantWithMenu>>> = flow {
         emit(TasstyResponse.Loading())
 
         val result = dataSource.searchRestaurants(filter)
