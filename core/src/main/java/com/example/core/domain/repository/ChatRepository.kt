@@ -1,7 +1,10 @@
 package com.example.core.domain.repository
 
 import android.net.Uri
+import com.example.core.data.model.OrderCalculationDto
 import com.example.core.data.source.remote.network.TasstyResponse
+import com.example.core.data.source.remote.network.safeApiCall
+import com.example.core.data.source.remote.request.CalculateOrderRequest
 import com.example.core.domain.model.Chat
 import com.example.core.domain.model.Message
 import io.getstream.chat.android.models.User
@@ -23,5 +26,4 @@ interface ChatRepository {
     suspend fun deleteChannel(channelId: String): Flow<TasstyResponse<String>>
     fun getChatMessages(channelId: String): Flow<TasstyResponse<List<Message>>>
     fun getOtherUser(channelId: String): Flow<User>
-
 }

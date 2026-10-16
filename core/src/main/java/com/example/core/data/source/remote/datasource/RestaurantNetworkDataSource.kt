@@ -20,4 +20,6 @@ class RestaurantNetworkDataSource @Inject constructor(
     suspend fun getNearbyRestaurants(): TasstyResponse<List<RestaurantDto>> {
         return safeApiCall{ restaurantApi.getNearbyRestaurants() }
     }
+
+
 }

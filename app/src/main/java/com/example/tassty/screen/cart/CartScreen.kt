@@ -54,6 +54,7 @@ import com.example.tassty.component.OrderSummaryCard
 import com.example.tassty.component.SelectLocationCard
 import com.example.tassty.component.SelectVoucherCard
 import com.example.tassty.component.cartVerticalListBlock
+import com.example.tassty.navigation.PaymentType
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.LocalCustomTypography
 import com.example.tassty.ui.theme.Orange500
@@ -63,7 +64,7 @@ import com.example.tassty.util.OrderPreviewData
 @Composable
 fun CartScreen(
     onNavigateToRecommended: () -> Unit,
-    onNavigateToPayment: (String, String) -> Unit,
+    onNavigateToPayment: (String, String, PaymentType) -> Unit,
     onNavigateToDetailRest:(String) -> Unit,
     onNavigateToDetailMenu: (String) -> Unit,
     onNavigateToAddress: () -> Unit,
@@ -82,7 +83,7 @@ fun CartScreen(
                 }
 
                 is CartUiEffect.CheckoutSuccess -> {
-                    onNavigateToPayment(event.id,event.total)
+                    onNavigateToPayment(event.id,event.total, PaymentType.ORDER)
                 }
 
                 is CartUiEffect.NavigateDetailMenu -> {
@@ -377,11 +378,11 @@ fun CartContent(
                         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                             OrderSummaryCard(
                                 isPercentageDiscount = uiState.selectedVoucher?.discountType == DiscountType.PERCENTAGE,
-                                totalPrice = uiState.subtotal,
-                                deliveryFee = uiState.deliveryFee,
-                                voucherDiscount = uiState.voucherDiscount,
+                                totalPrice = uiState.calculate?.subtotal?:0,
+                                deliveryFee =  uiState.calculate?.deliveryFee?:0,
+                                voucherDiscount =  uiState.calculate?.discount?:0,
                                 voucherDiscountPercent = uiState.selectedVoucher?.discountValue,
-                                totalOrder = uiState.totalOrder
+                                totalOrder =  uiState.calculate?.finalAmount?:0
                             )
                         }
                         Spacer(Modifier.height(24.dp))

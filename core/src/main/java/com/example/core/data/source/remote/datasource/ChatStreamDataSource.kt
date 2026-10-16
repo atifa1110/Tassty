@@ -1,7 +1,7 @@
 package com.example.core.data.source.remote.datasource
 
 import android.util.Log
-import com.example.core.data.source.local.datastore.AuthDataStore
+import com.example.core.data.source.local.datastore.AppSessionDataStore
 import com.google.firebase.messaging.FirebaseMessaging
 import io.getstream.chat.android.client.ChatClient
 import io.getstream.chat.android.client.api.models.QueryChannelRequest
@@ -18,6 +18,7 @@ import io.getstream.chat.android.client.events.NotificationMessageNewEvent
 import io.getstream.chat.android.client.events.UserPresenceChangedEvent
 import io.getstream.chat.android.client.events.UserUpdatedEvent
 import io.getstream.chat.android.client.utils.ProgressCallback
+import io.getstream.chat.android.models.App
 import io.getstream.chat.android.models.Attachment
 import io.getstream.chat.android.models.Channel
 import io.getstream.chat.android.models.ConnectionData
@@ -43,7 +44,7 @@ import javax.inject.Inject
 
 class ChatStreamDataSource @Inject constructor(
     private val chatClient: ChatClient,
-    private val authDataStore: AuthDataStore
+    private val appDataStore: AppSessionDataStore
 ) {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -81,8 +82,8 @@ class ChatStreamDataSource @Inject constructor(
         val result = chatClient.connectUser(user, token).await()
 
         if (result.isSuccess) {
-            val status = authDataStore.authStatus.first()
-            val firebaseToken = status.firebaseToken?:""
+            val status = appDataStore.appSession.first()
+            val firebaseToken = status.tokens.firebaseToken?:""
 
             if (firebaseToken.isEmpty()) {
                 fetchTokenSync()
@@ -101,8 +102,8 @@ class ChatStreamDataSource @Inject constructor(
 
     fun syncTokenWithStream(newToken: String) {
         scope.launch {
-            val status = authDataStore.authStatus.first()
-            val savedToken = status.firebaseToken
+            val status = appDataStore.appSession.first()
+            val savedToken = status.tokens.firebaseToken
 
             if (newToken == savedToken) return@launch
 
@@ -118,13 +119,24 @@ class ChatStreamDataSource @Inject constructor(
                     )
                     val addResult = chatClient.addDevice(device).await()
                     if (addResult.isSuccess) {
-                        authDataStore.updateAuthStatus { it.copy(firebaseToken = newToken) }
+                        appDataStore.updateAppSession { currentSession->
+                            currentSession.copy(
+                            tokens = currentSession.tokens.copy(
+                                firebaseToken = newToken
+                            ),
+                        ) }
                         Log.d(tag, "Token baru berhasil didaftarkan.")
                     }else{
                         Log.d(tag, "Token baru gagal didaftarkan.")
                     }
                 } else {
-                    authDataStore.updateAuthStatus { it.copy(firebaseToken = newToken) }
+                    appDataStore.updateAppSession { currentSession->
+                        currentSession.copy(
+                            tokens = currentSession.tokens.copy(
+                                firebaseToken = newToken
+                            )
+                        )
+                    }
                 }
             }
         }

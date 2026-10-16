@@ -98,6 +98,7 @@ import kotlin.collections.orEmpty
 fun DetailRestaurantScreen(
     snackHostState : SnackbarHostState,
     onNavigateBack: () -> Unit,
+    onNavigateToCart:() -> Unit,
     onNavigateToDetailMenu:(String) -> Unit,
     onNavigateToBestSeller:(String) -> Unit,
     onNavigateToReview:(String) -> Unit,
@@ -133,7 +134,9 @@ fun DetailRestaurantScreen(
         onNavigateToReview = onNavigateToReview,
         onNavigateBack = onNavigateBack,
         onNavigateToVoucher = onNavigateToVoucher,
-        onLocationClick = viewModel::onLocationClick
+        onNavigateToCart = onNavigateToCart,
+        onLocationClick = viewModel::onLocationClick,
+        onRefresh = { viewModel.onEvent(DetailRestaurantEvent.OnRefreshToken)}
     )
 
     CustomBottomSheet(
@@ -217,6 +220,7 @@ fun DetailRestaurantScreen(
 fun DetailRestaurantContent(
     snackHostState : SnackbarHostState,
     uiState: DetailRestaurantUiState,
+    onRefresh: () -> Unit,
     onLocationClick:() -> Unit,
     onRestaurantFavoriteClick: () -> Unit,
     onMenuFavoriteClick: (MenuUiModel) -> Unit,
@@ -227,6 +231,7 @@ fun DetailRestaurantContent(
     onNavigateToBestSeller:(String) -> Unit,
     onNavigateToReview:(String) -> Unit,
     onNavigateToVoucher:() -> Unit,
+    onNavigateToCart:() -> Unit,
 ) {
     val resource = uiState.restaurantResource.data
     val isRestaurantLoading = uiState.restaurantResource.isLoading
@@ -252,6 +257,7 @@ fun DetailRestaurantContent(
     )
 
     val background = LocalCustomColors.current.background
+
     Scaffold(
         containerColor = background,
         snackbarHost = { SnackbarHost(snackHostState) },
@@ -260,7 +266,7 @@ fun DetailRestaurantContent(
                 ShoppingCartBottomBar(
                     itemCount = uiState.totalItems,
                     totalPrice = uiState.totalPrice,
-                    onCartClick = {}
+                    onCartClick = onNavigateToCart
                 )
             }
         }
@@ -279,7 +285,9 @@ fun DetailRestaurantContent(
                 if(isRestaurantLoading){
                     loadingSection()
                 }else if(uiState.restaurantResource.errorMessage!= null) {
-                    errorSection()
+                    errorSection(
+                        onRefresh = onRefresh
+                    )
                 }else{
                     contentSection(
                         headerHeight = maxHeight,
@@ -312,13 +320,17 @@ fun DetailRestaurantContent(
     }
 }
 
-fun LazyListScope.errorSection(){
+fun LazyListScope.errorSection(
+    onRefresh: () -> Unit,
+){
     item {
         Box(
             modifier = Modifier.fillParentMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
-            ErrorScreen()
+            ErrorScreen(
+                onClick = onRefresh
+            )
         }
     }
 }
@@ -761,7 +773,7 @@ fun RecommendedMenuSection(
     }
 }
 
-//@Preview(showBackground = true, name = "Light Mode")
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun DetailRestLightPreview() {
     val snackHostState = remember { SnackbarHostState() }
@@ -787,7 +799,9 @@ fun DetailRestLightPreview() {
             onNavigateToReview = {},
             onNavigateBack = {},
             onNavigateToVoucher = {},
-            onLocationClick = {}
+            onNavigateToCart = {},
+            onLocationClick = {},
+            onRefresh = {}
         )
     }
 }

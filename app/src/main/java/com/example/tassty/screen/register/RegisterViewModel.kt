@@ -70,8 +70,12 @@ class RegisterViewModel @Inject constructor(
     fun onConfirmVerification() {
         val state = _internalState.value
         viewModelScope.launch {
-            updateAuthStatusUseCase { current ->
-                current.copy(registrationStep = RegistrationStep.REGISTERED)
+            updateAuthStatusUseCase { currentSession ->
+                currentSession.copy(
+                    appSettings = currentSession.appSettings.copy(
+                        registrationStep = RegistrationStep.REGISTERED
+                    ),
+                )
             }
             _events.emit(RegisterEvent.NavigateToVerify(state.expireIn,state.resendAvailableIn))
         }

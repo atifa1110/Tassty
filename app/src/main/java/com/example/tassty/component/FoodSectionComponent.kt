@@ -525,7 +525,7 @@ fun FoodOrderListCardContent(
         }
 
         NotesText(item.notesSummary)
-        if(item.menuReviewId.isEmpty()) {
+        if(!item.isReviewed) {
             EditButton(title = "Give Rating", onClick = onClick)
         }
     }

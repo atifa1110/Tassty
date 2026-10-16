@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,6 +66,7 @@ import com.example.tassty.ui.theme.Pink400
 import com.example.tassty.ui.theme.Pink50
 import com.example.tassty.ui.theme.Pink600
 import com.example.tassty.util.UiText
+import org.checkerframework.checker.units.qual.Prefix
 
 fun iconPainter(resId: Int) = @Composable {
     Icon(painter = painterResource(resId), contentDescription = null, modifier = Modifier.size(20.dp))
@@ -107,6 +109,7 @@ fun TextFieldComponent(
     singleLine: Boolean = true,
     enabled: Boolean = true,
     maxLines: Int = if (singleLine) 1 else 5,
+    prefix: @Composable (() -> Unit)? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -144,6 +147,7 @@ fun TextFieldComponent(
             errorLeadingIconColor = Pink600,
             errorTrailingIconColor = Pink600
         ),
+        prefix = prefix,
         textStyle = textStyle,
         visualTransformation = visualTransformation,
         value = text,
@@ -385,6 +389,8 @@ fun TextTransformationSection(
     text: String,
     placeholder: String,
     leadingIcon: Int,
+    prefix: @Composable (() -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     onTextChanged: (String) -> Unit
 ){
@@ -403,7 +409,9 @@ fun TextTransformationSection(
             placeholder = placeholder,
             leadingIcon = iconPainter(leadingIcon),
             onTextChanged = onTextChanged,
-            visualTransformation = visualTransformation
+            visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions,
+            prefix = prefix
         )
     }
 }

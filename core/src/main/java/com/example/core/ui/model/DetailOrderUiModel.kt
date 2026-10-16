@@ -16,6 +16,7 @@ data class DetailOrderUiModel(
     val driver: DriverUiModel,
     val chatChannelId: String,
     val restaurantReviewId: String,
+    val driverReviewId: String,
     val restaurant: RestaurantUiModel,
     val userAddress: UserAddressUiModel,
     val orderItems: List<OrderItemUiModel>,

@@ -1,18 +1,14 @@
 package com.example.core.domain.model
 
-import org.threeten.bp.LocalDate
+import java.time.LocalDate
 
 data class Voucher (
     val id: String,
     val code: String,
     val title: String,
-    val imageUrl: String,
     val description: String,
-    val type: VoucherType,
     val discountType: DiscountType,
-    val scope: VoucherScope,
     val discountValue: Int,
-    val maxDiscount: Int,
     val minOrderValue: Int,
     val minOrderLabel: String,
     val startDate: LocalDate,

@@ -1,9 +1,11 @@
 package com.example.core.data.mapper
 
+import com.example.core.data.model.OrderCalculationDto
 import com.example.core.data.model.OrderDto
 import com.example.core.data.model.OrderItemDto
 import com.example.core.utils.DateFormatter
 import com.example.core.domain.model.Order
+import com.example.core.domain.model.OrderCalculate
 import com.example.core.domain.model.OrderItem
 import com.example.core.ui.model.OrderStatus
 
@@ -38,5 +40,15 @@ fun OrderItemDto.toDomain(): OrderItem{
         imageUrl = this.imageUrl,
         options = this.options?:"",
         notes = if (!notes.isNullOrBlank()) "Notes : $notes" else ""
+    )
+}
+
+
+fun OrderCalculationDto.toDomain() : OrderCalculate{
+    return OrderCalculate(
+        subtotal = this.subtotal,
+        deliveryFee = this.deliveryFee,
+        discount = this.discount,
+        finalAmount = this.finalAmount
     )
 }

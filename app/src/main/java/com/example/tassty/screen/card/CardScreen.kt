@@ -1,6 +1,7 @@
 package com.example.tassty.screen.card
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +26,8 @@ import com.example.core.data.source.remote.network.Resource
 import com.example.core.ui.model.CardUserUiModel
 import com.example.tassty.R
 import com.example.tassty.component.AddTopAppBar
+import com.example.tassty.component.CustomBottomSheet
+import com.example.tassty.component.DeleteContent
 import com.example.tassty.component.Divider32
 import com.example.tassty.component.EmptyCardContent
 import com.example.tassty.component.ErrorScreen
@@ -34,7 +38,6 @@ import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.TasstyTheme
 import com.example.tassty.util.UserData
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 fun CardScreen(
@@ -45,14 +48,38 @@ fun CardScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(viewModel.uiEvent) {
+        viewModel.uiEvent.collect { event->
+            when(event){
+                is CardEvent.ShowMessage -> {
+                    Toast.makeText(context,event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     CardContent(
         context = context,
         uiState = uiState,
         onAddClick = onNavigateToAddCard,
         onNavigateBack = onNavigateBack,
-        onRemoveItemClicked = {},
+        onRemoveCard = viewModel::onSelectedAddress,
         onRevealChange = viewModel::onRevealChange
     )
+
+    CustomBottomSheet(
+        visible = uiState.isDeleteCardSheetVisible,
+        dismissOnClickOutside = false,
+        onDismiss = { }
+    ) {
+        DeleteContent(
+            title = R.string.sure_want_to_delete_this_card,
+            onDismissClick = viewModel::onDismissDeleteAddress,
+            onDelete = {
+                viewModel.handleDeleteCardById(uiState.selectedCard?:"")
+            }
+        )
+    }
 }
 
 @Composable
@@ -62,7 +89,7 @@ fun CardContent(
     onAddClick:()-> Unit,
     onNavigateBack:() -> Unit,
     onRevealChange: (String, Boolean) -> Unit,
-    onRemoveItemClicked: (String) -> Unit
+    onRemoveCard: (String) -> Unit
 ) {
     Scaffold(
         containerColor = LocalCustomColors.current.background,
@@ -96,7 +123,7 @@ fun CardContent(
                 context = context,
                 resource = uiState.cardPayment,
                 onRevealChange = onRevealChange,
-                onRemoveItemClicked = onRemoveItemClicked
+                onRemoveCard = onRemoveCard
             )
         }
     }
@@ -106,7 +133,7 @@ fun LazyListScope.cardSection(
     context: Context,
     resource: Resource<ImmutableList<CardUserUiModel>>,
     onRevealChange: (String, Boolean) -> Unit,
-    onRemoveItemClicked: (String) -> Unit
+    onRemoveCard: (String) -> Unit
 ) {
     val cardItems = resource.data.orEmpty()
     when{
@@ -139,7 +166,7 @@ fun LazyListScope.cardSection(
                 headerText = context.getString(R.string.card_payment),
                 cards = cardItems,
                 onRevealChange = onRevealChange,
-                onRemoveItemClicked = onRemoveItemClicked
+                onRemoveCard = onRemoveCard
             )
         }
     }
@@ -156,7 +183,7 @@ fun CardLightPreview() {
             onNavigateBack = {},
             onAddClick = {},
             onRevealChange = {_,_->},
-            onRemoveItemClicked = {},
+            onRemoveCard = {},
             context = LocalContext.current
         )
     }
@@ -174,7 +201,7 @@ fun CardDarkPreview(){
             onNavigateBack = {},
             onAddClick = {},
             onRevealChange = {_,_->},
-            onRemoveItemClicked = {},
+            onRemoveCard = {},
             context = LocalContext.current
         )
     }

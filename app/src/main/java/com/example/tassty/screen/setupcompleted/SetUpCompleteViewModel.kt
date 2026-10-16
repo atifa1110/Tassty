@@ -29,7 +29,9 @@ class SetUpCompleteViewModel @Inject constructor(
         viewModelScope.launch {
             updateAuthStatusUseCase { currentStatus ->
                 currentStatus.copy(
-                    isLoggedIn = true,
+                    appSettings = currentStatus.appSettings.copy(
+                        isLoggedIn = true
+                    )
                 )
             }
             _events.emit(SetUpCompleteEvent.NavigateToHome)

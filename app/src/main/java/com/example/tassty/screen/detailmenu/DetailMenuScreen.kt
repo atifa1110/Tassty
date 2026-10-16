@@ -190,7 +190,7 @@ fun DetailMenuContent(
         containerColor = background,
         snackbarHost = { SnackbarHost(snackHostState) },
         bottomBar = {
-            //if(uiState.canShowBottomBar) {
+            if(uiState.canShowBottomBar) {
                 ProductAddToCartBottomBar(
                     buttonText = uiState.addToCartButtonText,
                     quantity = uiState.quantity,
@@ -199,7 +199,7 @@ fun DetailMenuContent(
                     onDecreaseQuantity = { onDecreaseQuantity(uiState.quantity) },
                     onAddToCartClick = onAddToCartClick
                 )
-            //}
+            }
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize().imePadding()) {

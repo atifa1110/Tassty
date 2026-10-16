@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.data.source.remote.network.Resource
+import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.domain.usecase.AddCartMenuUseCase
 import com.example.core.domain.usecase.AddFavoriteRestaurantUseCase
 import com.example.core.domain.usecase.CreateNewCollectionUseCase
@@ -15,6 +16,7 @@ import com.example.core.domain.usecase.GetDetailAllMenuUseCase
 import com.example.core.domain.usecase.GetDetailBestSellerMenuUseCase
 import com.example.core.domain.usecase.GetDetailRecommendedMenuUseCase
 import com.example.core.domain.usecase.GetDetailRestaurantUseCase
+import com.example.core.domain.usecase.GetRefreshTokenUseCase
 import com.example.core.domain.usecase.GetRestaurantVouchersUseCase
 import com.example.core.domain.usecase.GetReviewsByIdUseCase
 import com.example.core.domain.usecase.ObserveCartByMenuIdUseCase
@@ -29,6 +31,7 @@ import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.MenuUiModel
 import com.example.core.utils.toImmutableListState
 import com.example.tassty.navigation.DetailRestaurantDestination
+import com.example.tassty.screen.home.HomeEffect
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -37,12 +40,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -68,9 +73,7 @@ class DetailRestaurantViewModel @Inject constructor(
     private val addFavoriteRestaurantUseCase: AddFavoriteRestaurantUseCase,
     private val removeFavoriteRestaurantUseCase: RemoveFavoriteRestaurantUseCase,
     private val getCartsByRestaurantIdUseCase: GetCartsByRestaurantIdUseCase,
-    //private val getDetailMenuUseCase: GetDetailMenuUseCase,
-    private val observeCartByMenuIdUseCase: ObserveCartByMenuIdUseCase,
-    private val addCartMenuUseCase: AddCartMenuUseCase
+    private val getRefreshTokenUseCase: GetRefreshTokenUseCase
 ): ViewModel() {
 
     val id = DetailRestaurantDestination.getId(savedStateHandle)
@@ -80,32 +83,53 @@ class DetailRestaurantViewModel @Inject constructor(
     private val _uiEffect = Channel<DetailUiEvent>(Channel.BUFFERED)
     val uiEffect = _uiEffect.receiveAsFlow()
 
-    private val restaurantFlow = getDetailRestaurantUseCase(id).map {
+    private val _refreshTrigger = MutableSharedFlow<Unit>(
+        replay = 1,
+        extraBufferCapacity = 1
+    ).apply {
+        tryEmit(Unit)
+    }
+
+    // 2. Bungkus semua flow data menggunakan flatMapLatest agar ikut re-load saat _refreshTrigger di-emit
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val restaurantFlow = _refreshTrigger.flatMapLatest {
+        getDetailRestaurantUseCase(id)
+    }.map {
         it.mapToResource { detail -> detail.toUiModel() }
     }
 
-    private val allMenusFlow = getDetailAllMenuUseCase(id)
-        .map { it.toImmutableListState { menu -> menu.toUiModel() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val allMenusFlow = _refreshTrigger.flatMapLatest {
+        getDetailAllMenuUseCase(id)
+    }.map { it.toImmutableListState { menu -> menu.toUiModel() } }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
 
-    private val recommendedFlow = getDetailRecommendedMenuUseCase(id)
-        .map { it.toImmutableListState { menu -> menu.toUiModel() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val recommendedFlow = _refreshTrigger.flatMapLatest {
+        getDetailRecommendedMenuUseCase(id)
+    }.map { it.toImmutableListState { menu -> menu.toUiModel() } }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
 
-    private val bestSellerFlow = getDetailBestSellerMenuUseCase(id)
-        .map { it.toImmutableListState { menu -> menu.toUiModel() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val bestSellerFlow = _refreshTrigger.flatMapLatest {
+        getDetailBestSellerMenuUseCase(id)
+    }.map { it.toImmutableListState { menu -> menu.toUiModel() } }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
 
-    private val reviewsFlow = getReviewsByIdUseCase(id)
-        .map { it.toImmutableListState { rev -> rev.toUiModel() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val reviewsFlow = _refreshTrigger.flatMapLatest {
+        getReviewsByIdUseCase(id)
+    }.map { it.toImmutableListState { rev -> rev.toUiModel() } }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
 
-    private val vouchersFlow = getRestaurantVouchersUseCase(id)
-        .map { it.toImmutableListState { v -> v.toUiModel() } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val vouchersFlow = _refreshTrigger.flatMapLatest {
+        getRestaurantVouchersUseCase(id)
+    }.map { it.toImmutableListState { v -> v.toUiModel() } }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
 
@@ -215,6 +239,7 @@ class DetailRestaurantViewModel @Inject constructor(
             is DetailRestaurantEvent.OnShowSearchSheet -> _internalState.update { it.copy(isSearchModalVisible = true) }
             is DetailRestaurantEvent.OnSearchQueryChange -> handleSearchQueryChange(event.newQuery)
             is DetailRestaurantEvent.OnDismissCloseSheet -> _internalState.update { it.copy(isShowCloseModalVisible = false) }
+            is DetailRestaurantEvent.OnRefreshToken -> handleRefreshAction()
         }
     }
 
@@ -299,6 +324,26 @@ class DetailRestaurantViewModel @Inject constructor(
     fun handleSearchQueryChange(newQuery: String) {
         _internalState.update {
             it.copy(searchQuery = newQuery)
+        }
+    }
+
+    private fun handleRefreshAction() = viewModelScope.launch {
+        Log.d("DetailViewModel","Button Refresh is Click")
+
+        getRefreshTokenUseCase().collect { response ->
+            when(response){
+                is TasstyResponse.Error -> {
+                    Log.d("DetailViewModel","Refresh Token Error")
+                   _uiEffect.send(DetailUiEvent.ShowSnackbar(response.meta.message))
+                }
+                is TasstyResponse.Loading -> {
+                    Log.d("DetailViewModel","Refresh Token Loading")
+                }
+                is TasstyResponse.Success  -> {
+                    Log.d("DetailViewModel","Refresh Token Success Tersimpan")
+                    _refreshTrigger.emit(Unit)
+                }
+            }
         }
     }
 }

@@ -25,6 +25,6 @@ data class PaymentInternalState(
 )
 
 sealed class PaymentEvent {
-    data class NavigateToOrderDetail(val id: String) : PaymentEvent()
+    data class ShowSuccessPayment(val id: String) : PaymentEvent()
     data class OnShowError(val message: String) : PaymentEvent()
 }

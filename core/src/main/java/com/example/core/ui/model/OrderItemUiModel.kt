@@ -6,5 +6,6 @@ data class OrderItemUiModel(
     val quantity: String,
     val menuName: String,
     val imageUrl: String,
-    val notesSummary: String
+    val notesSummary: String,
+    val isReviewed: Boolean
 )

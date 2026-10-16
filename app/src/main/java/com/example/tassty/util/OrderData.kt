@@ -13,7 +13,7 @@ import com.example.core.ui.model.OrderUiModel
 import com.example.core.ui.model.PaymentChannelUiModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import org.threeten.bp.LocalDate
+import java.time.LocalDate
 
 object OrderPreviewData {
     val orderUiList: ImmutableList<OrderUiModel> = listOf(
@@ -55,7 +55,8 @@ object OrderPreviewData {
                     "Milk Option: Fresh Milk\n" +
                     "Ice level: Less Ice\n" +
                     "Syrup: Hazelnut Syrup",
-            menuReviewId = ""
+            menuReviewId = "",
+            isReviewed = false
         ),
         OrderItemUiModel(
             id = "ITEM-002",
@@ -63,7 +64,8 @@ object OrderPreviewData {
             imageUrl = "",
             menuName = "item 2",
             notesSummary = "Note : -",
-            menuReviewId = "menu-11"
+            menuReviewId = "menu-11",
+            isReviewed = false
         )
     ).toImmutableList()
 
@@ -85,7 +87,8 @@ object OrderPreviewData {
         driver = DriverUiModel(id = "DRI-001", name = "Luchas",4.7, profileImage = ""),
         orderItems = listOrder,
         chatChannelId = "",
-        restaurantReviewId = "RES-001"
+        restaurantReviewId = "RES-001",
+        driverReviewId = ""
     )
 
     val orderFilters: List<FilterOptionUi<OrderFilterCategory>> = listOf(

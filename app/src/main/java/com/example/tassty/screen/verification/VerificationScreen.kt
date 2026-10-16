@@ -67,6 +67,7 @@ import com.example.tassty.ui.theme.TasstyTheme
 
 @Composable
 fun VerificationRoute(
+    onNavigateBack:() -> Unit,
     onNavigateToSetUp:() -> Unit,
     onNavigateToNewPassword:() -> Unit,
     viewModel: VerificationViewModel = hiltViewModel()
@@ -98,7 +99,8 @@ fun VerificationRoute(
         onOtpChange = viewModel::onOtpChange,
         onVerifyClick = viewModel::onVerificationCode,
         onDismissError = viewModel::onErrorDismiss,
-        onResendCodeClick = viewModel::onResendVerification
+        onResendCodeClick = viewModel::onResendVerification,
+        onNavigateBack = onNavigateBack
     )
 }
 
@@ -110,11 +112,12 @@ fun VerificationScreen(
     onVerifyClick: () -> Unit,
     onDismissError: () -> Unit,
     onResendCodeClick: () -> Unit,
+    onNavigateBack:() -> Unit,
 ) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackHostState) },
         containerColor = LocalCustomColors.current.background,
-        topBar = { BackTopAppBar(onBackClick = {}) },
+        topBar = { BackTopAppBar(onBackClick = onNavigateBack) },
         bottomBar = {
             VerificationBottomSection(uiState, onResendCodeClick, onVerifyClick)
         }
@@ -316,7 +319,7 @@ fun ErrorBanner(
     }
 }
 
-//@Preview(showBackground = true, name = "Light Mode")
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun VerificationLightPreview() {
     val snackHostState = remember { SnackbarHostState() }
@@ -336,7 +339,8 @@ fun VerificationLightPreview() {
             onOtpChange = {},
             onVerifyClick = {},
             onResendCodeClick = {},
-            onDismissError = {}
+            onDismissError = {},
+            onNavigateBack = {}
         )
     }
 }
@@ -351,7 +355,7 @@ fun VerificationDarkPreview() {
             uiState = VerificationUiState(
                 otp = "123456",
                 email = "rafiq@gmail.com",
-                isLoading = false,
+                isLoading = true,
                 isButtonEnabled = true,
                 isResendEnabled = true,
                 title = VerificationType.FORGOT_PASSWORD.titleRes,
@@ -361,7 +365,8 @@ fun VerificationDarkPreview() {
             onOtpChange = {},
             onVerifyClick = {},
             onResendCodeClick = {},
-            onDismissError = {}
+            onDismissError = {},
+            onNavigateBack = {}
         )
     }
 }

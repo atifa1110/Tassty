@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
@@ -267,8 +268,21 @@ fun CategoryTopAppBar(
 }
 
 @Composable
+fun MenuDetailTopAppBar(
+    modifier: Modifier = Modifier,
+    iconBackground: Color,
+    onBackClick : () -> Unit,
+) {
+    CustomBarSpaceBetween(modifier = modifier) {
+        TopBarButton(icon = R.drawable.arrow_left,
+            boxColor = iconBackground, iconColor = LocalCustomColors.current.iconFocused
+        ) { onBackClick() }
+    }
+}
+
+@Composable
 fun OrderDetailAppBar(
-    isReviewId: Boolean = false,
+    markRestaurantAsReviewed: Boolean = false,
     onBackClick : () -> Unit,
     onEditClick : () -> Unit
 ) {
@@ -278,7 +292,7 @@ fun OrderDetailAppBar(
             iconColor =LocalCustomColors.current.iconFocused
         ) { onBackClick() }
 
-        if(!isReviewId) {
+        if(!markRestaurantAsReviewed) {
             TopBarButton(
                 icon = R.drawable.pencil_alt,
                 boxColor = Orange500,
@@ -318,10 +332,26 @@ fun AddCardTopAppBar(
 
         TopBarButton(icon = Icons.Default.CameraAlt,
             boxColor =  Orange500, iconColor = Neutral10
-        ) { onAddClick }
+        ) { onAddClick() }
     }
 }
 
+
+@Composable
+fun AddCardCameraTopAppBar(
+    onBackClick : () -> Unit
+) {
+    CustomBarSpaceBetween(modifier = Modifier.statusBarsPadding()) {
+        TopBarButton(icon = R.drawable.arrow_left,
+            boxColor = Neutral20,
+            iconColor = Neutral100
+        ) { onBackClick() }
+
+        TopBarButton(icon = Icons.Default.Bolt,
+            boxColor =  Neutral20, iconColor = Neutral100
+        ) { }
+    }
+}
 
 @Composable
 fun CartTopAppBar(

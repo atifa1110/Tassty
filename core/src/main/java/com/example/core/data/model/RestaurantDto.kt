@@ -1,12 +1,13 @@
 package com.example.core.data.model
 
 import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class RestaurantDto(
     @SerializedName("id")
     val id: String = "",
-
-    @SerializedName("name")
     val name: String = "",
 
     @SerializedName("image_url")

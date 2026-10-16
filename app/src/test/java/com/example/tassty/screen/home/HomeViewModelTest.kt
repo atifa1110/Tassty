@@ -11,13 +11,12 @@ import com.example.core.domain.usecase.GetAuthStatusUseCase
 import com.example.core.domain.usecase.GetCollectionsByIdUseCase
 import com.example.core.domain.usecase.GetCollectionsUseCase
 import com.example.core.domain.usecase.GetNearbyRestaurantsUseCase
-import com.example.core.domain.usecase.GetRecommendedMenusUseCase
+import com.example.core.domain.usecase.GetRecommendedMenusForHomeUseCase
 import com.example.core.domain.usecase.GetRecommendedRestaurantsUseCase
 import com.example.core.domain.usecase.GetRefreshTokenUseCase
 import com.example.core.domain.usecase.GetSuggestedMenusUseCase
 import com.example.core.domain.usecase.GetTodayVouchersUseCase
 import com.example.core.domain.usecase.SaveMenuCollectionsUseCase
-import com.example.core.ui.model.CollectionUiModel
 import com.example.core.ui.model.MenuUiModel
 import com.example.tassty.dispatcher.MainDispatcherRule
 import com.example.tassty.util.CollectionData
@@ -30,7 +29,6 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -42,7 +40,6 @@ import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 
 class HomeViewModelTest {
@@ -55,7 +52,7 @@ class HomeViewModelTest {
     private val getAllCategoriesUseCase: GetAllCategoriesUseCase = mockk(relaxed = true)
     private val getRecommendedRestaurantsUseCase: GetRecommendedRestaurantsUseCase = mockk(relaxed = true)
     private val getNearbyRestaurantsUseCase: GetNearbyRestaurantsUseCase = mockk(relaxed = true)
-    private val getRecommendedMenusUseCase: GetRecommendedMenusUseCase = mockk(relaxed = true)
+    private val getRecommendedMenusForHomeUseCase: GetRecommendedMenusForHomeUseCase = mockk(relaxed = true)
     private val getSuggestedMenusUseCase: GetSuggestedMenusUseCase = mockk(relaxed = true)
     private val getTodayVouchersUseCase: GetTodayVouchersUseCase = mockk(relaxed = true)
     private val getCollectionsByIdUseCase: GetCollectionsByIdUseCase = mockk(relaxed = true)
@@ -75,13 +72,13 @@ class HomeViewModelTest {
         every { getNearbyRestaurantsUseCase(any()) } returns flowOf(DataDummy.restResponseSuccess)
         every { getRecommendedRestaurantsUseCase(any()) } returns flowOf(DataDummy.restResponseSuccess)
         every { getTodayVouchersUseCase(any()) } returns flowOf(DataDummy.voucherResponseSuccess)
-        every { getRecommendedMenusUseCase(any()) } returns flowOf(DataDummy.menuResponseSuccess)
+        every { getRecommendedMenusForHomeUseCase(any()) } returns flowOf(DataDummy.menuResponseSuccess)
         every { getSuggestedMenusUseCase(any()) } returns flowOf(DataDummy.menuResponseSuccess)
 
         viewModel = HomeViewModel(
             getAuthStatusUseCase, getCollectionsUseCase, getAllCategoriesUseCase,
             getRecommendedRestaurantsUseCase, getNearbyRestaurantsUseCase,
-            getRecommendedMenusUseCase, getSuggestedMenusUseCase, getTodayVouchersUseCase,
+            getRecommendedMenusForHomeUseCase, getSuggestedMenusUseCase, getTodayVouchersUseCase,
             getCollectionsByIdUseCase, createNewCollectionUseCase,
             saveMenuCollectionsUseCase, getRefreshTokenUseCase
         )
@@ -93,7 +90,7 @@ class HomeViewModelTest {
             TasstyResponse.Loading()
         )
 
-        every { getRecommendedMenusUseCase(any()) } returns flowOf(
+        every { getRecommendedMenusForHomeUseCase(any()) } returns flowOf(
             TasstyResponse.Loading()
         )
 
@@ -277,7 +274,7 @@ class HomeViewModelTest {
         val local = HomeViewModel(
             getAuthStatusUseCase, getCollectionsUseCase, getAllCategoriesUseCase,
             getRecommendedRestaurantsUseCase, getNearbyRestaurantsUseCase,
-            getRecommendedMenusUseCase, getSuggestedMenusUseCase, getTodayVouchersUseCase,
+            getRecommendedMenusForHomeUseCase, getSuggestedMenusUseCase, getTodayVouchersUseCase,
             getCollectionsByIdUseCase, createNewCollectionUseCase,
             saveMenuCollectionsUseCase, getRefreshTokenUseCase
         )
@@ -305,7 +302,7 @@ class HomeViewModelTest {
         every { getRecommendedRestaurantsUseCase(any()) } returns flowOf(DataDummy.restResponseSuccess)
         every { getTodayVouchersUseCase(any()) } returns flowOf(TasstyResponse.Loading())
 
-        every { getRecommendedMenusUseCase(any()) } returns flowOf(DataDummy.menuResponseSuccess)
+        every { getRecommendedMenusForHomeUseCase(any()) } returns flowOf(DataDummy.menuResponseSuccess)
         every { getSuggestedMenusUseCase(any()) } returns flowOf(TasstyResponse.Loading())
 
         every { getAuthStatusUseCase() } returns flowOf(AuthStatus(name = "Luna"))

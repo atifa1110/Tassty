@@ -2,9 +2,11 @@ package com.example.core.data.repository
 
 import com.example.core.data.source.local.cache.VoucherCache
 import com.example.core.data.mapper.toDomain
+import com.example.core.data.model.DetailVoucherDto
 import com.example.core.data.source.remote.datasource.VoucherNetworkDataSource
 import com.example.core.data.source.remote.network.Meta
 import com.example.core.data.source.remote.network.TasstyResponse
+import com.example.core.domain.model.DetailVoucher
 import com.example.core.domain.model.Voucher
 import com.example.core.domain.repository.VoucherRepository
 import kotlinx.coroutines.Dispatchers
@@ -93,4 +95,21 @@ class VoucherRepositoryImpl @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
+    override fun getDetailVoucher(voucherId: String): Flow<TasstyResponse<DetailVoucher>> = flow {
+        emit(TasstyResponse.Loading())
+
+        when (val result = remoteDataSource.getDetailVoucher(voucherId)) {
+            is TasstyResponse.Success -> {
+                emit(
+                    TasstyResponse.Success(
+                        data = result.data?.toDomain(),
+                        meta = result.meta
+                    )
+                )
+            }
+
+            is TasstyResponse.Error -> emit(result)
+            else -> {}
+        }
+    }.flowOn(Dispatchers.IO)
 }

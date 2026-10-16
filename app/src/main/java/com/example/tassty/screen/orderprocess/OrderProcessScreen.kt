@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,6 +61,7 @@ import com.example.tassty.component.Divider32
 import com.example.tassty.component.OrderStatusCard
 import com.example.tassty.component.OrderStepProgress
 import com.example.tassty.component.OrderSummaryCard
+import com.example.tassty.navigation.RatingNavArg
 import com.example.tassty.screen.rating.HeaderIconText
 import com.example.tassty.ui.theme.Blue500
 import com.example.tassty.ui.theme.LocalCustomColors
@@ -70,9 +70,11 @@ import com.example.tassty.ui.theme.Neutral40
 import com.example.tassty.ui.theme.Neutral60
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.Pink500
+import com.example.tassty.ui.theme.Purple40
 import com.example.tassty.ui.theme.TasstyTheme
 import com.example.tassty.util.OrderPreviewData
 import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
@@ -86,6 +88,7 @@ import kotlinx.coroutines.delay
 fun OrderProcessScreen(
     onNavigateBack: () -> Unit,
     onNavigateToMessage : (String) -> Unit,
+    onNavigateToRating: (RatingNavArg) -> Unit,
     viewModel: OrderProcessViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -104,6 +107,10 @@ fun OrderProcessScreen(
                 OrderProcessEvent.NavigateBack -> {
                     onNavigateBack()
                 }
+
+                is OrderProcessEvent.NavigateToRatingDriver -> {
+                    onNavigateToRating(event.rating)
+                }
             }
         }
     }
@@ -120,9 +127,9 @@ fun OrderProcessScreen(
         onDismiss = {}
     ) {
         CompletedContent(
-            time = 25,
+            time = uiState.route.data?.duration?:"",
             onDismissClick = viewModel::onDismissModal,
-            onRatingDriver = {}
+            onRatingDriver = viewModel::onRatingDriverClick
         )
     }
 }
@@ -135,17 +142,18 @@ fun OrderProcessContent(
 ) {
 
     val order = uiState.detail.data?: return
+
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
 
-        if(uiState.detail.data?.status == OrderStatus.ON_DELIVERY){
+        if(order.status == OrderStatus.ON_DELIVERY){
             MapArea(
                 uiState = uiState
             )
         }else{
             Progress(
-                status = uiState.detail.data?.status
+                status = order.status
             )
         }
 
@@ -198,8 +206,6 @@ fun Progress(
                 )
             }
         }
-
-
     }
 }
 
@@ -208,62 +214,108 @@ fun MapArea(
     uiState: OrderProcessUiState,
     modifier: Modifier = Modifier,
 ) {
+    val route = uiState.route.data ?: return
     val order = uiState.detail.data ?: return
-    val route = uiState.route.data?: return
-
-    val allPoints = route.polylinePoints
-    val currentIndex = uiState.currentStepIndex
-
     val cameraPositionState = rememberCameraPositionState()
-    LaunchedEffect(route.polylinePoints) {
-        if (route.polylinePoints.isNotEmpty()) {
-            val builder = LatLngBounds.Builder()
-            route.polylinePoints.forEach { builder.include(it) }
 
-            val bounds = builder.build()
-            cameraPositionState.animate(
-                CameraUpdateFactory.newLatLngBounds(bounds, 300)
+    LaunchedEffect(order) {
+        val boundsBuilder = LatLngBounds.Builder()
+
+        boundsBuilder.include(order.restaurant.location)
+        boundsBuilder.include(order.userAddress.location)
+
+        val bounds = boundsBuilder.build()
+
+        cameraPositionState.animate(
+            CameraUpdateFactory.newLatLngBounds(
+                bounds,
+                500
             )
-        }
+        )
     }
+
+    val currentDriver = uiState.driverLocation.lastOrNull()
+
+    val driverPosition = currentDriver?.let {
+        LatLng(
+            it.latitude,
+            it.longitude
+        )
+    } ?: order.restaurant.location
+
+    // route.polylinePoints = FULL ROUTE
+    val routePoints = route.polylinePoints
+    val passedIndex = currentDriver?.routeIndex ?: 0
+
+    val passedRoute = routePoints.take(passedIndex + 1)
+    val remainingRoute = routePoints.drop(passedIndex)
 
     GoogleMap(
         modifier = modifier.fillMaxSize(),
         cameraPositionState = cameraPositionState,
-        uiSettings = MapUiSettings(zoomControlsEnabled = false)
+        uiSettings = MapUiSettings(
+            zoomControlsEnabled = false
+        )
     ) {
-        Polyline(points = allPoints, color = Neutral60, width = 10f)
 
-        if (currentIndex != null) {
-            val progressPoints = allPoints.subList(
-                0, (currentIndex + 1).coerceAtMost(allPoints.size)
+        Polyline(
+            points = remainingRoute,
+            color = Neutral60,
+            width = 10f,
+            zIndex = 0f
+        )
+
+        if (passedRoute.size >= 2) {
+            Polyline(
+                points = passedRoute,
+                color = Purple40,
+                width = 12f,
+                zIndex = 1f
             )
-            Polyline(points = progressPoints, color = Blue500, width = 12f, zIndex = 1f)
-
-            uiState.driverPosition?.let { position ->
-                key (position) {
-                    val markerState = rememberMarkerState(position = position)
-
-                    LaunchedEffect(position) {
-                        markerState.position = position
-                    }
-                    MarkerComposable(
-                        state = markerState,
-                        anchor = Offset(0.5f, 0.5f),
-                        zIndex = 2f
-                    ) {
-                        CustomMarkerDesign(iconRes = R.drawable.ic_delivery,
-                            borderColor = Blue500)
-                    }
-                }
-            }
         }
 
-        MarkerComposable(state = rememberMarkerState(position = order.restaurant.location)) {
-            CustomMarkerDesign(iconRes = R.drawable.store, borderColor = Pink500)
+        // Driver
+        val markerState = rememberMarkerState(
+            position = driverPosition
+        )
+
+        LaunchedEffect(driverPosition) {
+            markerState.position = driverPosition
         }
-        MarkerComposable(state = rememberMarkerState(position = order.userAddress.location)) {
-            CustomMarkerDesign(iconRes = R.drawable.person, borderColor = Orange500)
+
+        MarkerComposable(
+            state = markerState,
+            anchor = Offset(0.5f, 0.5f),
+            zIndex = 2f
+        ) {
+            CustomMarkerDesign(
+                iconRes = R.drawable.ic_delivery,
+                borderColor = Blue500
+            )
+        }
+
+        // Restaurant
+        MarkerComposable(
+            state = rememberMarkerState(
+                position = order.restaurant.location
+            )
+        ) {
+            CustomMarkerDesign(
+                iconRes = R.drawable.store,
+                borderColor = Pink500
+            )
+        }
+
+        // Customer
+        MarkerComposable(
+            state = rememberMarkerState(
+                position = order.userAddress.location
+            )
+        ) {
+            CustomMarkerDesign(
+                iconRes = R.drawable.person,
+                borderColor = Orange500
+            )
         }
     }
 }
@@ -381,7 +433,9 @@ fun OrderProcessExpandedContent(
     ) {
         DeliveryDriverCard(
             driver = detail.driver,
-            onMessageClick = onMessageClick
+            onMessageClick = onMessageClick,
+            onReviewClick = {},
+            markAsReview = true
         )
         Divider32()
         DeliveryLocationCard(
@@ -407,7 +461,7 @@ fun OrderProcessExpandedContent(
     }
 }
 
-@Preview(showBackground = true, name = "Light Mode")
+//@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun OrderProcessLightPreview(){
     TasstyTheme(darkTheme = false){
@@ -418,9 +472,7 @@ fun OrderProcessLightPreview(){
                     data = RouteOrderUiModel(
                         distance = "", duration = "", polylinePoints = emptyList(), status = ""
                     )
-                ),
-                currentStepIndex = 0,
-                isSimulated = true,
+                )
             ),
             onMessageClick = {},
             onNavigateBack = {}

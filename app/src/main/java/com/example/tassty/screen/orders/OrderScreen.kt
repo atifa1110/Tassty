@@ -40,6 +40,7 @@ import com.example.tassty.component.MyOrderTopAppBar
 import com.example.tassty.component.OrderListCard
 import com.example.tassty.component.SearchBar
 import com.example.tassty.getFilterIconRes
+import com.example.tassty.navigation.PaymentType
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.TasstyTheme
 import com.example.tassty.util.OrderPreviewData
@@ -48,7 +49,7 @@ import com.jakewharton.threetenabp.AndroidThreeTen
 @Composable
 fun OrderScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToPayment:(String, String) -> Unit,
+    onNavigateToPayment:(String, String, PaymentType) -> Unit,
     onNavigateToOrderProcess:(String) -> Unit,
     onNavigateToOrderDetail:(String) -> Unit,
     viewModel: OrderViewModel = hiltViewModel()
@@ -59,7 +60,7 @@ fun OrderScreen(
         viewModel.navigation.collect { event ->
             when (event) {
                 is OrderEvent.NavigateToPayment -> {
-                    onNavigateToPayment(event.orderId, event.total)
+                    onNavigateToPayment(event.orderId, event.total, PaymentType.ORDER)
                 }
                 is OrderEvent.NavigateToOrderDetail -> {
                     onNavigateToOrderDetail(event.orderId)
@@ -215,7 +216,7 @@ fun ChipOrderFilterSection(
     }
 }
 
-//@Preview(showBackground = true, name = "Dark Mode")
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun OrderDarkPreview() {
     AndroidThreeTen.init(LocalContext.current)

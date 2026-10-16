@@ -11,6 +11,7 @@ import com.example.tassty.screen.detailrestaurant.DetailRestaurantEvent
 import kotlinx.collections.immutable.ImmutableList
 
 data class HomeUiState(
+    val greeting: String = "",
     val userName: String ="",
     val profileImage: String="",
     val addressName: String="",
@@ -79,6 +80,7 @@ sealed class HomeEvent{
     data class OnNewCollectionNameChange(val name: String) : HomeEvent()
     object OnCreateCollection : HomeEvent()
     object OnRefreshToken: HomeEvent()
+    object OnPullToRefresh: HomeEvent()
 }
 
 sealed class HomeEffect {

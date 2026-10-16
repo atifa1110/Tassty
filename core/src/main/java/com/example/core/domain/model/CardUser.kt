@@ -18,3 +18,9 @@ data class CardUser(
             return "$month/$year"
         }
 }
+
+data class CreditCardInfo(
+    val cardNumber: String? = null,
+    val expiryDate: String? = null,
+    val cardHolder: String? = null
+)

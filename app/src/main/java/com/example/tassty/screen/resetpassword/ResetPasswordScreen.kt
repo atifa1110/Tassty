@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -101,15 +103,71 @@ fun ResetNewPasswordContent(
         containerColor = LocalCustomColors.current.background,
         topBar = {
             BackTopAppBar(onBackClick = onNavigateBack)
-        },
-        bottomBar = {
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+        ) {
             Column(
                 modifier = Modifier
+                    .fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    HeaderTitleScreen(title = stringResource(R.string.reset_password))
+                    Text(
+                        text = stringResource(R.string.password_contain_combination),
+                        style = LocalCustomTypography.current.bodyMediumRegular,
+                        color = LocalCustomColors.current.text,
+                        textAlign = TextAlign.Start
+                    )
+                }
+
+                Divider32()
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    PasswordSection(
+                        placeholder = stringResource(R.string.new_password),
+                        label = stringResource(R.string.new_password),
+                        password = uiState.password,
+                        passwordError = uiState.passwordError,
+                        onPasswordChanged = onPasswordChange,
+                        enabled = !uiState.isLoading
+                    )
+
+                    PasswordSection(
+                        label = stringResource(R.string.confirm_password),
+                        placeholder = stringResource(R.string.confirm_password),
+                        password = uiState.confirmPassword,
+                        passwordError = uiState.confirmPasswordError,
+                        onPasswordChanged = onConfirmChange,
+                        enabled = !uiState.isLoading
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
                     .fillMaxWidth()
-                    .imePadding()
+                    .align(Alignment.BottomCenter)
+                    .background(LocalCustomColors.current.background)
                     .padding(24.dp)
             ) {
-                LoadingButtonComponent (
+                LoadingButtonComponent(
                     isLoading = uiState.isLoading,
                     enabled = uiState.isButtonEnabled,
                     labelResId = R.string.change_password,
@@ -117,56 +175,8 @@ fun ResetNewPasswordContent(
                 )
             }
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier.padding(innerPadding).fillMaxSize()
-        ) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                HeaderTitleScreen(title = stringResource(R.string.reset_password))
-                Text(
-                    text = stringResource(R.string.password_contain_combination),
-                    style = LocalCustomTypography.current.bodyMediumRegular,
-                    color = LocalCustomColors.current.text,
-                    textAlign = TextAlign.Start
-                )
-            }
-
-            Divider32()
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                PasswordSection(
-                    placeholder = stringResource(R.string.new_password),
-                    label = stringResource(R.string.new_password),
-                    password = uiState.password,
-                    passwordError = uiState.passwordError,
-                    onPasswordChanged = onPasswordChange,
-                    enabled = !uiState.isLoading
-                )
-
-                PasswordSection(
-                    label = stringResource(R.string.confirm_password),
-                    placeholder = stringResource(R.string.confirm_password),
-                    password = uiState.confirmPassword,
-                    passwordError = uiState.confirmPasswordError,
-                    onPasswordChanged = onConfirmChange,
-                    enabled = !uiState.isLoading
-                )
-            }
-        }
     }
 }
-
 
 //@Preview(showBackground = true, name = "Light Mode")
 @Composable

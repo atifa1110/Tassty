@@ -5,7 +5,7 @@ import com.example.core.domain.repository.OrderRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
-class ProcessOrderPaymentStripeUseCase @Inject constructor(
+class CreateOrderPaymentStripeUseCase @Inject constructor(
     private val repository: OrderRepository
 ) {
     operator fun invoke(orderId: String, paymentMethod: String): Flow<TasstyResponse<String>>{

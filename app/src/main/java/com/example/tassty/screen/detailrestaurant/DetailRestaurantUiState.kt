@@ -78,6 +78,8 @@ sealed class DetailRestaurantEvent {
     data object OnCreateCollection: DetailRestaurantEvent()
 
     data class OnMenuFavoriteClick(val menu: MenuUiModel) : DetailRestaurantEvent()
+
+    data object OnRefreshToken : DetailRestaurantEvent()
 }
 
 sealed interface DetailUiEvent {

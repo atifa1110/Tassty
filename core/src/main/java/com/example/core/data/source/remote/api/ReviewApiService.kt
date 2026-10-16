@@ -3,6 +3,7 @@ package com.example.core.data.source.remote.api
 import com.example.core.data.model.RestaurantReviewDto
 import com.example.core.data.model.ReviewDto
 import com.example.core.data.source.remote.network.BaseResponse
+import com.example.core.data.source.remote.request.ReviewDriverRequest
 import com.example.core.data.source.remote.request.ReviewMenuRequest
 import com.example.core.data.source.remote.request.ReviewRestaurantRequest
 import retrofit2.http.Body
@@ -22,6 +23,12 @@ interface ReviewApiService {
     suspend fun createMenuReview(
         @Path("orderItemId") orderItemId: String,
         @Body request: ReviewMenuRequest
+    ): BaseResponse<Unit>
+
+    @POST("reviews/{orderId}/driver")
+    suspend fun createDriverReview(
+        @Path("orderId") orderId: String,
+        @Body request: ReviewDriverRequest
     ): BaseResponse<Unit>
 
     @GET("reviews/{restId}")

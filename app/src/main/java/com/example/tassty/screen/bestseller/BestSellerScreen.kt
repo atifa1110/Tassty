@@ -52,9 +52,11 @@ import com.example.tassty.component.EmptyFavoriteContent
 import com.example.tassty.component.ErrorScreen
 import com.example.tassty.component.FoodWideListCard
 import com.example.tassty.component.ImageIcon
+import com.example.tassty.component.MenuDetailTopAppBar
 import com.example.tassty.component.SearchBar
 import com.example.tassty.component.ShimmerFoodWideListCard
 import com.example.tassty.component.shimmerLoadingAnimation
+import com.example.tassty.screen.category.CategoryEvent
 import com.example.tassty.screen.detailrestaurant.ShoppingCartBottomBar
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.LocalCustomTypography
@@ -65,6 +67,7 @@ import com.example.tassty.util.MenuPreviewData
 @Composable
 fun BestSellerScreen(
     onNavigateBack:() -> Unit,
+    onNavigateToCart:() -> Unit,
     onNavigateToDetailMenu:(String) -> Unit,
     viewModel: BestSellerViewModel = hiltViewModel()
 ) {
@@ -86,7 +89,9 @@ fun BestSellerScreen(
         uiState = uiState,
         onFavoriteClick = viewModel::onMenuFavorite,
         onNavigateBack = onNavigateBack,
-        onNavigateToDetailMenu = onNavigateToDetailMenu
+        onNavigateToCart = onNavigateToCart,
+        onNavigateToDetailMenu = onNavigateToDetailMenu,
+        onQueryChanged = viewModel::onQueryChanged
     )
 
     CustomBottomSheet(
@@ -120,7 +125,9 @@ fun BestSellerContent(
     uiState: BestSellerUiState,
     onFavoriteClick:(MenuUiModel) -> Unit,
     onNavigateBack:() -> Unit,
-    onNavigateToDetailMenu:(String) -> Unit
+    onNavigateToCart:() -> Unit,
+    onNavigateToDetailMenu:(String) -> Unit,
+    onQueryChanged: (String) -> Unit
 ) {
     val resource = uiState.menus
     val isLoading = resource.isLoading
@@ -153,7 +160,7 @@ fun BestSellerContent(
                 ShoppingCartBottomBar(
                     itemCount = uiState.totalItems,
                     totalPrice = uiState.totalPrice,
-                    onCartClick = {}
+                    onCartClick = onNavigateToCart
                 )
             }
         }
@@ -167,29 +174,39 @@ fun BestSellerContent(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                if(isLoading){
-                    loadingSection()
-                } else{
-                    item(key = "header_content") {
-                        HeaderContent(
-                            fixedHeight = maxHeight,
-                            imageUrl = uiState.imageUrl,
-                            query = uiState.query
-                        )
+                item(key = "header_content") {
+                    HeaderContent(
+                        fixedHeight = maxHeight,
+                        imageUrl = uiState.imageUrl,
+                        query = uiState.query,
+                        onQueryChanged = onQueryChanged
+                    )
+                }
+
+                item(key = "spacer") { Spacer(Modifier.height(24.dp)) }
+
+                when {
+                    isLoading -> {
+                        items(count = 4) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                                ShimmerFoodWideListCard()
+                                Spacer(Modifier.height(12.dp))
+                            }
+                        }
                     }
-                    if(resource.errorMessage!=null){
-                        item(key = "error_content"){
+                    resource.errorMessage != null -> {
+                        item(key = "error_content") {
                             ErrorScreen()
                         }
-                    }else if(menus.isEmpty()){
+                    }
+                    menus.isEmpty() -> {
                         item(key = "empty_content") {
-                            Spacer(Modifier.height(24.dp))
                             EmptyFavoriteContent(
                                 onClick = {}
                             )
                         }
-                    } else {
-                        item(key = "spacer") { Spacer(Modifier.height(24.dp)) }
+                    }
+                    else -> {
                         items(items = menus, key = { it.id }) { item ->
                             Column(Modifier.padding(horizontal = 24.dp)) {
                                 FoodWideListCard(
@@ -206,9 +223,8 @@ fun BestSellerContent(
                 }
             }
 
-            CategoryTopAppBar(
+            MenuDetailTopAppBar(
                 iconBackground = iconBgColor,
-                onFilterClick = {},
                 onBackClick = onNavigateBack,
                 modifier = Modifier.align(Alignment.TopCenter)
                     .background(
@@ -240,9 +256,12 @@ fun LazyListScope.loadingSection(){
 @Composable
 fun HeaderContent(
     modifier: Modifier = Modifier,
+    title: String = "Our best seller !",
+    highlightText: String =  "Top-selling delicacies you can't miss!",
     fixedHeight: Dp,
     query: String,
     imageUrl: String,
+    onQueryChanged:(String) -> Unit
 ) {
     val imageHeight = fixedHeight * 0.4f
     val searchBarHeight = 56.dp
@@ -272,7 +291,10 @@ fun HeaderContent(
                 )
                 .padding(horizontal = 24.dp, vertical = 24.dp)
         ) {
-            BestSellerNameHeader()
+            CustomSectionHeader(
+                title = title,
+                highlightText = highlightText
+            )
         }
 
         Box(
@@ -284,7 +306,7 @@ fun HeaderContent(
         ) {
             SearchBar(
                 value = query,
-                onValueChange = {},
+                onValueChange = onQueryChanged,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -292,7 +314,10 @@ fun HeaderContent(
 }
 
 @Composable
-fun BestSellerNameHeader(){
+fun CustomSectionHeader(
+    title: String ,
+    highlightText: String,
+){
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -303,14 +328,14 @@ fun BestSellerNameHeader(){
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             CustomTwoColorText(
-                fullText = "Our best seller!",
+                fullText = title,
                 highlightText = "!",
                 textColor = LocalCustomColors.current.headerText,
                 normalStyle = LocalCustomTypography.current.h3Bold,
                 textAlign = TextAlign.Start
             )
             Text(
-                text = "Top-selling delicacies you can't miss!",
+                text = highlightText,
                 style = LocalCustomTypography.current.bodySmallMedium,
                 color = LocalCustomColors.current.text
             )
@@ -336,7 +361,9 @@ fun BestSellerDarkPreview(){
             ),
             onFavoriteClick = {},
             onNavigateBack = {},
-            onNavigateToDetailMenu = {}
+            onNavigateToDetailMenu = {},
+            onNavigateToCart = {},
+            onQueryChanged = {}
         )
     }
 }

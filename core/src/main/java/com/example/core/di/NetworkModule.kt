@@ -12,6 +12,7 @@ import com.example.core.data.source.remote.api.RestaurantApiService
 import com.example.core.data.source.remote.api.ReviewApiService
 import com.example.core.data.source.remote.api.SearchApiService
 import com.example.core.data.source.remote.api.SearchLocationApiService
+import com.example.core.data.source.remote.api.SubscriptionApiService
 import com.example.core.data.source.remote.api.UserApiService
 import com.example.core.data.source.remote.api.VoucherApiService
 import com.google.gson.Gson
@@ -20,12 +21,17 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.websocket.WebSockets
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -33,6 +39,16 @@ object NetworkModule {
 
     private const val BASE_URL = "http://10.0.2.2:3000/"
 
+    @Provides
+    @Singleton
+    fun provideHttpClient(): HttpClient {
+        return HttpClient(CIO) {
+            install(ContentNegotiation) {
+                json()
+            }
+            install(WebSockets)
+        }
+    }
     @Singleton
     @Provides
     fun provideHTTPLoggingInterceptor(): HttpLoggingInterceptor {
@@ -179,4 +195,8 @@ object NetworkModule {
     @Provides
     fun provideOrderApi(@MainClient retrofit: Retrofit): OrderApiService =
         retrofit.create(OrderApiService::class.java)
+
+    @Provides
+    fun provideSubscriptionApi(@MainClient retrofit: Retrofit): SubscriptionApiService =
+        retrofit.create(SubscriptionApiService::class.java)
 }

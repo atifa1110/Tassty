@@ -164,6 +164,8 @@
     <string name="sure_want_to_delete_message">Are you sure want to \ndelete this message?</string>
     <string name="sure_want_to_logout">Are you sure want \nto logout?</string>
     <string name="delete_all_your_notifications">Delete all your\n notifications?</string>
+    <string name="sure_want_to_delete_this_address">Are you sure want to \ndelete this address?</string>
+    <string name="sure_want_to_delete_this_card">Are you sure want to \ndelete this card?</string>
     <string name="your_order_has_arrived">Your order has arrived!</string>
     <string name="exit">Exit</string>
     <string name="rating_driver">Rating Driver</string>
@@ -177,6 +179,10 @@
     <string name="securely_processing">Securely processing…</string>
     <string name="sending">Sending..</string>
     <string name="start_exploring_your_favorite">Start exploring your favorite restaurants and add \ndelicious meals to your cart.</string>
+    <string name="cancel_autorenew_title">Do you want to cancel \nyour subscription auto-renewal?</string>
+    <string name="cancel_autorenew_message">You will still enjoy your benefits until %s.</string>
+    <string name="cancel_autorenew_positive">Yes, Cancel</string>
+    <string name="cancel_autorenew_negative">Keep Subscription</string>
 
     <!-- Detail Restaurant Section -->
     <string name="saved_to_my_favorite_restaurants">Saved to my favorite restaurants!</string>
@@ -233,7 +239,7 @@
     <string name="subscriptions">Subscriptions</string>
     <string name="collections">Collections</string>
     <string name="payment_methods">Payment Methods</string>
-    <string name="invite_friends">Invite Friends</string>
+    <string name="cancel_subscription">Cancel Subscriptions</string>
     <string name="help_center">Help Center</string>
     <string name="terms_of_service">Terms of Service</string>
     <string name="gold_member">Gold Member</string>
@@ -340,5 +346,20 @@
     <string name="add_more">Add more</string>
     <string name="menus">Menus</string>
     <string name="hi">Hi %1$s,</string>
+    <string name="align_the_card_within_the_box_to_scan">Align the card within the box to scan</string>
+    <string name="my_collections">My collections.</string>
+    <string name="start_7_day_trial">Start 7-day trial</string>
+    <string name="subscribed">Subscribed</string>
+    <string name="active_trial">Active Trial</string>
+    <string name="cancel_anytime_up_to_24">Cancel anytime up to 24 hours before your trial ends</string>
+    <string name="cancel_anytime_with_plan">Cancel anytime up to 24 hours before your plan renews.</string>
+    <string name="your_7_day_trial_is_currently_active">Your 7-day trial is currently active</string>
+    <string name="currently_subscribed_to_this_plan">You are currently subscribed to this plan</string>
+    <string name="subscribe_now">Subscribe Now</string>
+    <string name="switch_plan_footer">Your plan will be updated</string>
+    <string name="past_due_payment_footer">Your payment failed. Please update your payment method.</string>
+    <string name="pay_now">Pay Now</string>
+    <string name="subscription_expired_footer">Your subscription has expired. Choose a plan to continue enjoying Tassty.</string>
+    <string name="your_subscription_is_now_active_enjoy_your_exclusive_benefits">Your subscription is now active! Enjoy your exclusive benefits.</string>
 
 </resources>

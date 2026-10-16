@@ -1,6 +1,7 @@
 package com.example.core.domain.model
 
 import org.threeten.bp.LocalDate
+import java.time.LocalDateTime
 
 data class RestaurantReview(
     val summary: RatingSummary,
@@ -25,5 +26,5 @@ data class Review(
     val rating: Int,
     val comment: String,
     val orderItems: String,
-    val date: LocalDate,
+    val date: LocalDateTime,
 )

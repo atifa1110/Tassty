@@ -397,60 +397,6 @@ class OrderRepositoryTest {
         }
     }
 
-    @Test
-    fun `trackDriverLocation should emit initial payload and then data from stream`() = runTest {
-        val orderId = "ORD123"
-
-        val streamData = flow {
-            emit(RouteUpdatePayload(currentStepIndex = 1, isSimulated = true))
-            emit(RouteUpdatePayload(currentStepIndex = 2, isSimulated = true))
-        }
-
-        coEvery { dataSource.getDriverLocationStream(orderId) } returns streamData
-
-        repository.trackDriverLocation(orderId).test {
-            // Cek emisi pertama dari .onStart
-            val initial = awaitItem()
-            assertEquals(0, initial.currentStepIndex)
-            assertEquals(false, initial.isSimulated)
-
-            // Cek emisi kedua (dari stream)
-            val second = awaitItem()
-            assertEquals(1, second.currentStepIndex)
-            assertEquals(true, second.isSimulated)
-
-            // Cek emisi ketiga (dari stream)
-            val third = awaitItem()
-            assertEquals(2, third.currentStepIndex)
-
-            awaitComplete()
-        }
-    }
-
-    @Test
-    fun `trackDriverLocation should emit initial and then catch error from stream`() = runTest {
-        val orderId = "ORD123"
-
-        val errorStream = flow {
-            emit(RouteUpdatePayload(currentStepIndex = 1, isSimulated = true))
-            throw RuntimeException("Connection Lost")
-        }
-
-        coEvery { dataSource.getDriverLocationStream(orderId) } returns errorStream
-
-        repository.trackDriverLocation(orderId).test {
-            // Tetap dapat data onStart
-            awaitItem()
-
-            // Dapat data pertama dari stream
-            awaitItem()
-
-            // Pastikan error tertangkap
-            val error = awaitError()
-            assert(error is RuntimeException)
-            assertEquals("Connection Lost", error.message)
-        }
-    }
 
     @Test
     fun `getOrderSummary should emit loading then success`() = runTest {

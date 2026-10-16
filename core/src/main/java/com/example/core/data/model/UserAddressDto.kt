@@ -1,7 +1,9 @@
 package com.example.core.data.model
 
 import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class UserAddressDto(
     val id: String,
     @SerializedName("user_id")

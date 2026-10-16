@@ -17,10 +17,12 @@ import com.example.tassty.screen.dashboard.ProfileDestination
 @Composable
 fun InternalNavHost(
     navController: NavHostController,
+    startDestination: String = HomeDestination.route,
     modifier: Modifier = Modifier,
     onNavigateToSearch: () -> Unit,
     onNavigateToCategory:(String,String, String) -> Unit,
     onNavigateToRecommended:() -> Unit,
+    onNavigateToRecommendedMenu:() -> Unit,
     onNavigateToNearbyRestaurant:() -> Unit,
     onNavigateToCollection:() -> Unit,
     onNavigateToFavorite:() -> Unit,
@@ -30,19 +32,19 @@ fun InternalNavHost(
     onNavigateToAddress: () -> Unit,
     onNavigateToCard: ()-> Unit,
     onNavigateToOrder: ()-> Unit,
-    onNavigateToPayment: (String, String) -> Unit,
+    onNavigateToPayment: (String, String, PaymentType) -> Unit,
     onNavigateToLogin: () -> Unit,
     onNavigateToMessage:(String) -> Unit,
     onNavigateToEditProfile: () -> Unit,
+    onNavigateToSubscriptions : () -> Unit,
     onNavigateToTerm: () -> Unit
 ) {
     NavHost(
         navController = navController,
-        startDestination = HomeDestination.route,
+        startDestination = startDestination,
         modifier = modifier
     ) {
         composable (HomeDestination.route) {
-
             HomeScreen(
                 onNavigateToDetailRest = onNavigateToDetailRest,
                 onNavigateToSearch = onNavigateToSearch,
@@ -50,7 +52,8 @@ fun InternalNavHost(
                 onNavigateToRecommended = onNavigateToRecommended,
                 onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant,
                 onNavigateToDetailMenu = onNavigateToDetailMenu,
-                onNavigateToVoucher = onNavigateToVoucher
+                onNavigateToVoucher = onNavigateToVoucher,
+                onNavigateToRecommendedMenu = onNavigateToRecommendedMenu
             )
         }
         composable(CartDestination.route) {
@@ -77,7 +80,8 @@ fun InternalNavHost(
                 onNavigateToOrder = onNavigateToOrder,
                 onNavigateToLogin = onNavigateToLogin,
                 onNavigateToEditProfile = onNavigateToEditProfile,
-                onNavigateToTerm = onNavigateToTerm
+                onNavigateToTerm = onNavigateToTerm,
+                onNavigateToSubscriptions = onNavigateToSubscriptions
             )
         }
     }

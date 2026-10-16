@@ -1,5 +1,6 @@
 package com.example.tassty.screen.detailvoucher
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,15 +20,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.domain.model.RestaurantStatus
 import com.example.tassty.R
 import com.example.tassty.component.ButtonComponent
@@ -45,14 +52,29 @@ import com.example.tassty.ui.theme.LocalCustomTypography
 import com.example.tassty.ui.theme.Neutral40
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.Pink500
+import com.example.tassty.ui.theme.TasstyTheme
 
 @Composable
-fun DetailVoucherScreen() {
+fun DetailVoucherScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: DetailVoucherViewModel = hiltViewModel()
+) {
 
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    DetailVoucherContent(
+        uiState = uiState,
+        onNavigateBack = onNavigateBack
+    )
 }
 
 @Composable
-fun DetailVoucherContent() {
+fun DetailVoucherContent(
+    uiState: DetailVoucherUiState,
+    onNavigateBack: () -> Unit,
+) {
+    val items = uiState.resource.data
+    Log.d("DetailVoucherScreen",items.toString())
     Scaffold(
         containerColor = LocalCustomColors.current.background,
         bottomBar = {
@@ -77,20 +99,26 @@ fun DetailVoucherContent() {
                 item(key = "header"){
                     HeaderContent(
                         imageUrl = "https://www.byblos.com/wp-content/uploads/Restaurant-IL-Giardino_Hotel-Byblos_Saint-Tropez-©Stephan-Julliard-7-1600x1000.jpg",
-                        fixedHeight = screenHeight
+                        fixedHeight = screenHeight,
+                        name = items?.title?:"",
+                        date = items?.expiryDate?:"",
+                        minTransaction = items?.minOrderValue.toString(),
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
                 item(key = "description_content"){
-                    VoucherDescription()
+                    VoucherDescription(
+                        description = items?.description?:"",
+                        terms = items?.terms?:""
+                    )
                     Divider32()
                     HowToUseVoucher()
                 }
             }
 
             DetailVoucherTopAppBar(
-                onBackClick = {},
+                onBackClick = onNavigateBack,
                 onCalendarCLick = {}
             )
         }
@@ -101,7 +129,9 @@ fun DetailVoucherContent() {
 fun HeaderContent(
     fixedHeight: Dp,
     name: String = "Discount Food 50%+",
-    imageUrl: String
+    imageUrl: String,
+    date: String = "12 Oct 24",
+    minTransaction: String = "15.000",
 ){
     val imageHeight = fixedHeight * 0.4f
 
@@ -125,7 +155,10 @@ fun HeaderContent(
         ) {
             HeaderVoucherName(name = name)
             Divider(modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp), color = Neutral40)
-            HeaderVoucherInfo()
+            HeaderVoucherInfo(
+                date = date,
+                minTransaction = minTransaction
+            )
         }
     }
 }
@@ -150,9 +183,9 @@ fun HeaderVoucherName(
 
 @Composable
 fun HeaderVoucherInfo(
-    date: String = "12 Oct 24",
-    minTransaction: String = "15.000",
-    payment: String = "E-Wallet"
+    date: String,
+    minTransaction: String,
+    payment: String = "Card"
 ){
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 24.dp,
@@ -195,7 +228,10 @@ fun HeaderVoucherInfo(
 }
 
 @Composable
-fun VoucherDescription(){
+fun VoucherDescription(
+    description: String,
+    terms: String
+){
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -203,43 +239,24 @@ fun VoucherDescription(){
         HeaderListBlackTitle(
             title = "About this voucher"
         )
-        InstructionItem(
-            content = buildAnnotatedString {
-                append("Enjoy special discounts with our exclusive voucher! Shop now with a minimum purchase of ")
-                withStyle(
-                    style = LocalCustomTypography.current.bodyMediumSemiBold.toSpanStyle().copy(
-                        color = LocalCustomColors.current.headerText
-                    )
-                ) {
-                    append("$15")
-                }
-                append(" and get a ")
-                withStyle(
-                    style = LocalCustomTypography.current.bodyMediumSemiBold.toSpanStyle().copy(
-                        color = LocalCustomColors.current.headerText
-                    )
-                ) {
-                    append("50% OFF")
-                }
-                append(" up to ")
-                withStyle(
-                    style = LocalCustomTypography.current.bodyMediumSemiBold.toSpanStyle().copy(
-                        color = LocalCustomColors.current.headerText
-                    )
-                ) {
-                    append("$25")
-                }
-                append(" at checkout.")
-            }
+        Text(
+            text =  description,
+            color = LocalCustomColors.current.text,
+            style = LocalCustomTypography.current.bodyMediumRegular,
+            modifier = Modifier.fillMaxWidth()
         )
-        Spacer(Modifier.height(4.dp))
-        InstructionItem(
-            content = buildAnnotatedString {
-                append("Enhance your shopping experience with this opportunity. Save more and seize the best deals by using our voucher")
-                withStyle(style = SpanStyle(color = LocalCustomColors.current.headerText)) {
-                    append("!")
-                }
-            }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        HeaderListBlackTitle(
+            title = "Terms & Conditions"
+        )
+
+        Text(
+            text = terms,
+            color = LocalCustomColors.current.text,
+            style = LocalCustomTypography.current.bodyMediumRegular,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -292,18 +309,24 @@ fun InstructionItem(
     )
 }
 
-//@Preview(showBackground = true, name = "Light Mode")
-//@Composable
-//fun DetailVoucherLightPreview() {
-//    TasstyTheme {
-//        DetailVoucherContent()
-//    }
-//}
+@Preview(showBackground = true, name = "Light Mode")
+@Composable
+fun DetailVoucherLightPreview() {
+    TasstyTheme {
+        DetailVoucherContent(
+            uiState = DetailVoucherUiState(),
+            onNavigateBack = {}
+        )
+    }
+}
 
 //@Preview(showBackground = true, name = "Dark Mode")
-//@Composable
-//fun DetailVoucherDarkPreview() {
-//    TasstyTheme(darkTheme = true) {
-//        DetailVoucherContent()
-//    }
-//}
+@Composable
+fun DetailVoucherDarkPreview() {
+    TasstyTheme(darkTheme = true) {
+        DetailVoucherContent(
+            uiState = DetailVoucherUiState(),
+            onNavigateBack = {}
+        )
+    }
+}

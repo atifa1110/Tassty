@@ -1,6 +1,7 @@
 package com.example.tassty.screen.address
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.data.source.remote.network.Resource
 import com.example.tassty.R
 import com.example.tassty.component.AddTopAppBar
+import com.example.tassty.component.CustomBottomSheet
+import com.example.tassty.component.DeleteContent
 import com.example.tassty.component.EmptyAddressContent
 import com.example.tassty.component.ErrorScreen
 import com.example.tassty.component.HeaderTitleScreen
@@ -52,15 +56,40 @@ fun AddressScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(viewModel.uiEvent) {
+        viewModel.uiEvent.collect { event->
+            when(event){
+                is AddressEvent.ShowMessage -> {
+                    Toast.makeText(context,event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     AddressContent(
         context = context,
         uiState = uiState,
-        onTabSelected = {viewModel.onTabSelected(it)},
+        onTabSelected = { viewModel.onTabSelected(it) },
         onNavigateBack = onNavigateBack,
         onNavigateToAddAddress = onNavigateToAddAddress,
-        onRevealChange = {_,_ ->},
-        onRemoveAddress = {}
+        onRevealChange = viewModel::onRevealChange,
+        onRemoveAddress = viewModel::onSelectedAddress
     )
+
+    CustomBottomSheet(
+        visible = uiState.isDeleteCardSheetVisible,
+        dismissOnClickOutside = false,
+        onDismiss = { }
+    ) {
+        DeleteContent(
+            title = R.string.sure_want_to_delete_this_address,
+            onDismissClick = viewModel::onDismissDeleteAddress,
+            onDelete = {
+                viewModel.handleDeleteAddressById(uiState.selectedAddress?:"")
+            }
+        )
+
+    }
 }
 
 @Composable

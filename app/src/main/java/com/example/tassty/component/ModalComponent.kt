@@ -58,7 +58,7 @@ import com.example.tassty.ui.theme.Neutral70
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.TasstyTheme
 import kotlinx.collections.immutable.ImmutableList
-import org.threeten.bp.LocalDate
+import java.time.LocalDate
 
 @Composable
 fun CustomBottomSheet(
@@ -1127,7 +1127,7 @@ fun DeleteNotificationContent(
 
 @Composable
 fun CompletedContent(
-    time: Int,
+    time: String,
     onDismissClick:() -> Unit,
     onRatingDriver: () -> Unit
 ){
@@ -1163,7 +1163,7 @@ fun CompletedContent(
                             color = Orange500
                         )
                     ) {
-                        append(stringResource(R.string.min, time))
+                        append(time)
                     }
                 },
                 style = LocalCustomTypography.current.bodyMediumRegular,
@@ -1210,6 +1210,65 @@ fun DeleteAllCartContent(
     }
 }
 
+@Composable
+fun DeleteContent(
+    title: Int = R.string.sure_want_to_delete_this_address,
+    onDismissClick:() -> Unit,
+    onDelete: () -> Unit
+){
+    Column(modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+        .background(LocalCustomColors.current.cardBackground)
+        .padding(top = 24.dp, bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        DangerIcon()
+        Spacer(Modifier.height(24.dp))
+        StatusTwoColorModalContent(
+            title = stringResource(title),
+        )
+        Divider32()
+        BottomModalButton(
+            noText = stringResource(R.string.cancel),
+            onNoClick = onDismissClick,
+            yesText = stringResource(R.string.delete),
+            onYesClick = onDelete
+        )
+    }
+}
+
+@Composable
+fun CancelSubscriptionContent(
+    title: Int = R.string.cancel_autorenew_title,
+    endDate : String,
+    onDismissClick:() -> Unit,
+    onDelete: () -> Unit
+){
+    Column(modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+        .background(LocalCustomColors.current.cardBackground)
+        .padding(top = 24.dp, bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        DangerIcon()
+        Spacer(Modifier.height(24.dp))
+        StatusTwoColorModalContent(
+            title = stringResource(title),
+            subtitle = stringResource(R.string.cancel_autorenew_message, endDate)
+        )
+        Divider32()
+        BottomModalButton(
+            noText = stringResource(R.string.cancel_autorenew_negative),
+            onNoClick = onDismissClick,
+            yesText = stringResource(R.string.cancel_autorenew_positive),
+            onYesClick = onDelete
+        )
+    }
+}
+
+
 //@Preview(showBackground = true)
 @Composable
 fun ModalPreview() {
@@ -1218,7 +1277,11 @@ fun ModalPreview() {
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Bottom
         ) {
-
+            CancelSubscriptionContent(
+                endDate = "5 Nov 2026",
+                onDelete = {},
+                onDismissClick = {}
+            )
         }
     }
 }

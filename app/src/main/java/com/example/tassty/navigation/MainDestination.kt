@@ -33,6 +33,7 @@ import com.example.tassty.screen.detailmenu.DetailMenuScreen
 import com.example.tassty.screen.detailorder.DetailOrderScreen
 import com.example.tassty.screen.detailrestaurant.DetailRestaurantScreen
 import com.example.tassty.screen.detailroute.DetailLocationScreen
+import com.example.tassty.screen.detailvoucher.DetailVoucherScreen
 import com.example.tassty.screen.editprofile.EditProfileScreen
 import com.example.tassty.screen.favorite.FavoriteScreen
 import com.example.tassty.screen.message.MessageScreen
@@ -42,12 +43,15 @@ import com.example.tassty.screen.orders.OrderScreen
 import com.example.tassty.screen.payment.PaymentScreen
 import com.example.tassty.screen.rating.RatingScreen
 import com.example.tassty.screen.recommended.RecommendedRestaurantScreen
+import com.example.tassty.screen.recommended_menu.RecommendedMenuScreen
 import com.example.tassty.screen.review.ReviewScreen
 import com.example.tassty.screen.search.SearchScreen
+import com.example.tassty.screen.subscriptions.SubscriptionScreen
 import com.example.tassty.screen.terms.TermsScreen
 import com.example.tassty.screen.voucher.VoucherScreen
 import com.google.gson.Gson
 import kotlinx.parcelize.Parcelize
+
 
 object MainGraph : TasstyNavigationDestination {
     override val route = "main_graph"
@@ -57,6 +61,13 @@ object MainGraph : TasstyNavigationDestination {
 object MainDestination : TasstyNavigationDestination {
     override val route: String = "main_route"
     override val destination: String = "main_destination"
+
+    const val initialRoute = "initialRoute"
+    val routeWithArgs = "${route}/{${initialRoute}}"
+
+    fun createRoute(initialRoute: String = "home"): String {
+        return "$route/$initialRoute"
+    }
 }
 
 object DetailRestaurantDestination : TasstyNavigationDestination {
@@ -161,6 +172,11 @@ object RecommendedDestination : TasstyNavigationDestination {
     override val destination: String = "recommended"
 }
 
+object RecommendedMenuDestination : TasstyNavigationDestination {
+    override val route: String = "recommended_menu"
+    override val destination: String = "recommended_menu"
+}
+
 object CollectionDestination : TasstyNavigationDestination {
     override val route: String = "collection"
     override val destination: String = "collection"
@@ -210,6 +226,24 @@ object VoucherDestination : TasstyNavigationDestination {
     override val destination: String = "voucher"
 }
 
+object DetailVoucherDestination : TasstyNavigationDestination {
+    override val route: String = "detail_voucher"
+    override val destination: String = "detail_voucher"
+
+    const val idArg = "id"
+    private const val IdNullMessage = "Id is null."
+
+    val routeWithArgs = "${route}/{$idArg}"
+
+    fun createRoute(id: String): String {
+        return "${route}/$id"
+    }
+
+    fun getId(savedStateHandle: SavedStateHandle): String {
+        return checkNotNull(savedStateHandle[idArg]) { IdNullMessage }
+    }
+}
+
 object CategoryDestination : TasstyNavigationDestination {
     override val route = "category"
     override val destination: String = "category"
@@ -241,22 +275,33 @@ object AddressDestination : TasstyNavigationDestination {
     override val destination: String = "address"
 }
 
+enum class PaymentType {
+    ORDER, SUBSCRIPTION
+}
+
 object PaymentDestination : TasstyNavigationDestination {
     override val route: String = "payment"
     override val destination: String = "payment"
 
     const val idArg = "id"
     const val totalArg = "total"
+    const val typeArg = "type"
+
     private const val IdNullMessage = "Id is null."
+    private const val TypeNullMessage = "Payment type is null."
 
-    val routeWithArgs = "${route}/{${idArg}}?${totalArg}={${totalArg}}"
+    val routeWithArgs = "${route}/{${idArg}}?${totalArg}={${totalArg}}&${typeArg}={${typeArg}}"
 
-    fun createRoute(id: String, total: String): String {
-        return "${route}/$id?${totalArg}=$total"
+    fun createRoute(id: String, total: String, paymentType: String): String {
+        return "${route}/$id?${totalArg}=$total&${typeArg}=$paymentType"
     }
 
     fun getId(savedStateHandle: SavedStateHandle): String {
         return checkNotNull(savedStateHandle[idArg]) { IdNullMessage }
+    }
+
+    fun getPaymentType(savedStateHandle: SavedStateHandle): String {
+        return checkNotNull(savedStateHandle[typeArg]) { TypeNullMessage }
     }
 }
 
@@ -315,11 +360,13 @@ object OrderDetailDestination : TasstyNavigationDestination {
 data class RatingNavArg(
     val orderId: String,
     val orderNumber: String,
-    val createdAt: String,
     val menuId: String,
+    val restaurantId: String,
+    val driverId: String,
     val name: String,
     val imageUrl: String,
-    val ratingType: RatingType
+    val ratingType: RatingType,
+    val createdAt: String,
 ) : Parcelable
 
 object RatingDestination : TasstyNavigationDestination {
@@ -342,6 +389,7 @@ object RatingDestination : TasstyNavigationDestination {
         return Gson().fromJson(jsonString, RatingNavArg::class.java)
     }
 }
+
 object MessageDestination : TasstyNavigationDestination {
     override val route: String = "message"
     override val destination: String = "message"
@@ -365,6 +413,11 @@ object EditProfileDestination : TasstyNavigationDestination {
     override val destination = "edit_profile"
 }
 
+object SubscriptionDestination : TasstyNavigationDestination {
+    override val route = "subscription"
+    override val destination = "subscription"
+}
+
 object AddAddressDestination : TasstyNavigationDestination {
     override val route: String = "add_address"
     override val destination: String = "add_address"
@@ -376,19 +429,22 @@ fun NavGraphBuilder.mainGraph(
     onNavigateToSearch: () -> Unit,
     onNavigateToCategory:(String,String, String) -> Unit,
     onNavigateToRecommended:() -> Unit,
+    onNavigateToRecommendedMenu:() -> Unit,
     onNavigateToNearbyRestaurant:() -> Unit,
     onNavigateToCollection: () -> Unit,
     onNavigateToDetailCollection: (String,String, String) -> Unit,
     onAddCartSuccess:(String,String) -> Unit,
     onDeleteSuccess:(String) -> Unit,
     onNavigateToFavorite:() -> Unit,
+    onNavigateToCart:() -> Unit,
     onNavigateToDetailRest: (String) -> Unit,
     onNavigateToDetailMenu:(String) -> Unit,
     onNavigateToReview:(String) -> Unit,
     onNavigateToBestSeller:(String) -> Unit,
     onNavigateToVoucher:()-> Unit,
+    onNavigateToDetailVoucher:(String) -> Unit,
     onNavigateToAddress: () -> Unit,
-    onNavigateToPayment: (String, String)-> Unit,
+    onNavigateToPayment: (String, String, PaymentType)-> Unit,
     onNavigateToCard:() -> Unit,
     onNavigateToAddCard: ()-> Unit,
     onNavigateToOrder:() -> Unit,
@@ -399,21 +455,34 @@ fun NavGraphBuilder.mainGraph(
     onNavigateToMessage:(String) -> Unit,
     onNavigateToLoginFromHome: () -> Unit,
     onNavigateToEditProfile: () -> Unit,
+    onNavigateToSubscriptions: () -> Unit,
     onNavigateToTerm: () -> Unit,
     onNavigateToAddAddress: () -> Unit,
-    onNavigateToDetailLocation: (RestaurantLocationArgs) -> Unit
+    onNavigateToDetailLocation: (RestaurantLocationArgs) -> Unit,
+    onReviewSuccess: (String, RatingType, String) -> Unit
 ) {
     navigation(
         route = MainGraph.route,
-        startDestination = MainDestination.route
+        startDestination = MainDestination.routeWithArgs
     ) {
-        composable(route = MainDestination.route) {
+        composable(
+            route = MainDestination.routeWithArgs,
+            arguments = listOf(
+                navArgument(MainDestination.initialRoute) {
+                    type = NavType.StringType
+                    defaultValue = "home"
+                }
+            )
+        ) {backStackEntry ->
+            val initialRoute = backStackEntry.arguments?.getString("initialRoute")
+
             DashboardScreen(
-                initialCid = initialCid,
+                initialRoute = initialRoute,
                 onNavigateToDetailRest = onNavigateToDetailRest,
                 onNavigateToSearch = onNavigateToSearch,
                 onNavigateToCategory = onNavigateToCategory,
                 onNavigateToRecommended = onNavigateToRecommended,
+                onNavigateToRecommendedMenu = onNavigateToRecommendedMenu,
                 onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant,
                 onNavigateToCollection = onNavigateToCollection,
                 onNavigateToFavorite = onNavigateToFavorite,
@@ -426,9 +495,18 @@ fun NavGraphBuilder.mainGraph(
                 onNavigateToLogin = onNavigateToLoginFromHome,
                 onNavigateToMessage = onNavigateToMessage,
                 onNavigateToEditProfile = onNavigateToEditProfile,
-                onNavigateToTerm = onNavigateToTerm
+                onNavigateToTerm = onNavigateToTerm,
+                onNavigateToSubscriptions = onNavigateToSubscriptions
             )
         }
+
+        composable(route = RecommendedMenuDestination.route) {
+            RecommendedMenuScreen(
+                onNavigateBack = onNavigateBack,
+                onNavigateToDetailMenu = onNavigateToDetailMenu
+            )
+        }
+
 
         composable(route = SearchDestination.route) {
             SearchScreen(
@@ -465,8 +543,9 @@ fun NavGraphBuilder.mainGraph(
             DetailRestaurantScreen(
                 snackHostState = snackHostState,
                 onNavigateBack = onNavigateBack,
+                onNavigateToCart = onNavigateToCart,
                 onNavigateToDetailMenu = onNavigateToDetailMenu,
-                onNavigateToBestSeller=onNavigateToBestSeller,
+                onNavigateToBestSeller = onNavigateToBestSeller,
                 onNavigateToReview = onNavigateToReview,
                 onNavigateToVoucher = onNavigateToVoucher,
                 onNavigateToDetailLocation = onNavigateToDetailLocation
@@ -516,6 +595,7 @@ fun NavGraphBuilder.mainGraph(
         ){ backStackEntry ->
             BestSellerScreen(
                 onNavigateBack = onNavigateBack,
+                onNavigateToCart = onNavigateToCart,
                 onNavigateToDetailMenu = onNavigateToDetailMenu
             )
         }
@@ -590,7 +670,8 @@ fun NavGraphBuilder.mainGraph(
         ) {
             FavoriteScreen(
                 onNavigateBack = onNavigateBack,
-                onNavigateToRecommended = onNavigateToRecommended
+                onNavigateToRecommended = onNavigateToRecommended,
+                onNavigateDetailRest = onNavigateToDetailRest
             )
         }
 
@@ -598,6 +679,18 @@ fun NavGraphBuilder.mainGraph(
             route = VoucherDestination.route,
         ) {
             VoucherScreen(
+                onNavigateBack = onNavigateBack,
+                onNavigateToDetailVoucher = onNavigateToDetailVoucher
+            )
+        }
+
+        composable(
+            route = DetailVoucherDestination.routeWithArgs,
+            arguments = listOf(
+                navArgument(DetailVoucherDestination.idArg) { type = NavType.StringType }
+            )
+        ) {
+            DetailVoucherScreen(
                 onNavigateBack = onNavigateBack
             )
         }
@@ -669,14 +762,42 @@ fun NavGraphBuilder.mainGraph(
         ) {
             OrderProcessScreen(
                 onNavigateBack = onNavigateBack,
-                onNavigateToMessage = onNavigateToMessage
+                onNavigateToMessage = onNavigateToMessage,
+                onNavigateToRating = onNavigateToRating
             )
         }
 
         composable(
             route = OrderDetailDestination.routeWithArgs,
-        ) {
+        ) { backStackEntry ->
+            val snackHostState = remember { SnackbarHostState() }
+
+            val message by backStackEntry.savedStateHandle
+                .getStateFlow<String?>("review_message", null)
+                .collectAsStateWithLifecycle()
+
+            val type by backStackEntry.savedStateHandle
+                .getStateFlow<RatingType?>("review_type", null)
+                .collectAsStateWithLifecycle()
+
+            val menuId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>("review_menu_id",null)
+                .collectAsStateWithLifecycle()
+
+            LaunchedEffect(message) {
+                message?.let { msg ->
+                    snackHostState.showSnackbar(msg)
+                    backStackEntry.savedStateHandle["review_message"] = null
+                    backStackEntry.savedStateHandle["review_type"] = null
+                    backStackEntry.savedStateHandle["review_menu_id"] = null
+                }
+            }
+
             DetailOrderScreen(
+                reviewMessage = message?:"",
+                reviewType = type,
+                reviewMenuId = menuId?:"",
+                snackbarHostState = snackHostState,
                 onNavigateToRating = onNavigateToRating,
                 onNavigateBack = onNavigateBack
             )
@@ -689,10 +810,10 @@ fun NavGraphBuilder.mainGraph(
             )
         ) {
             RatingScreen(
-                onNavigateBack = onNavigateBack
+                onNavigateBack = onNavigateBack,
+                onReviewSuccess = onReviewSuccess
             )
         }
-
 
         composable(
             route = MessageDestination.routeWithArgs,
@@ -700,8 +821,6 @@ fun NavGraphBuilder.mainGraph(
             MessageScreen(
                 onNavigateBack = {
                     val hasBackstack = onNavigateBack()
-
-
                 }
             )
         }
@@ -711,6 +830,15 @@ fun NavGraphBuilder.mainGraph(
         ) {
             EditProfileScreen(
                 onNavigateBack = onNavigateBack
+            )
+        }
+
+        composable(
+            route = SubscriptionDestination.route,
+        ) {
+            SubscriptionScreen(
+                onNavigateBack = onNavigateBack,
+                onNavigateToPayment = onNavigateToPayment
             )
         }
 

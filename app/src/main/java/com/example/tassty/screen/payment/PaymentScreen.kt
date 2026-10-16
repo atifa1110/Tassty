@@ -65,6 +65,7 @@ import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.tassty.component.ShimmerDebitPaymentCard
+import com.example.tassty.navigation.PaymentType
 import com.example.tassty.ui.theme.Green500
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.Neutral70
@@ -92,7 +93,7 @@ fun PaymentScreen(
     LaunchedEffect(viewModel.navigation) {
         viewModel.navigation.collect { event->
             when(event){
-                is PaymentEvent.NavigateToOrderDetail -> {
+                is PaymentEvent.ShowSuccessPayment -> {
                     orderId = event.id
                     haptic.performHapticFeedback(
                         HapticFeedbackType.LongPress
@@ -114,7 +115,7 @@ fun PaymentScreen(
             uiState = uiState,
             onCardSelected = viewModel::onCardSelected,
             onChannelSelected = viewModel::onChannelSelected,
-            onSwipePayment = viewModel::onSwipePayment,
+            onSwipePayment = viewModel::onSwipeToPayment,
             onNavigateBack = onNavigateBack
         )
 
@@ -144,8 +145,13 @@ fun PaymentScreen(
         exit = fadeOut(tween(300))
     ) {
         PaymentSuccessOverlay(
+            paymentType = viewModel.type,
             onFinished = {
-                onNavigateToOrderProcess(orderId)
+                if (viewModel.type == PaymentType.ORDER.name) {
+                    onNavigateToOrderProcess(orderId)
+                }else{
+                    onNavigateBack()
+                }
             }
         )
     }
@@ -302,6 +308,7 @@ fun LazyListScope.cardUserSection(
 
 @Composable
 fun PaymentSuccessOverlay(
+    paymentType: String,
     isPreview: Boolean = false,
     onFinished: () -> Unit
 ) {
@@ -327,7 +334,9 @@ fun PaymentSuccessOverlay(
             .background(LocalCustomColors.current.background),
         contentAlignment = Alignment.Center
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        Column(modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             LottieAnimation(
@@ -348,7 +357,11 @@ fun PaymentSuccessOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp),
-                text = stringResource(R.string.your_order_has_been_placed_successfully_and_now_being_prepared_by_the_restaurant),
+                text = if (paymentType == PaymentType.ORDER.name) {
+                    stringResource(R.string.your_order_has_been_placed_successfully_and_now_being_prepared_by_the_restaurant)
+                } else {
+                    stringResource(R.string.your_subscription_is_now_active_enjoy_your_exclusive_benefits)
+                },
                 style = LocalCustomTypography.current.bodyMediumRegular,
                 color = LocalCustomColors.current.text,
                 textAlign = TextAlign.Center
@@ -357,10 +370,10 @@ fun PaymentSuccessOverlay(
     }
 }
 
-//@Preview(showBackground = true, name = "Dark Mode")
+@Preview(showBackground = true, name = "Dark Mode")
 @Composable
-fun PaymentDarkPreview() {
-    TasstyTheme(darkTheme = true){
+fun PaymentPreview() {
+    TasstyTheme(){
         PaymentContent(
             total = "Rp150.0000",
             uiState = PaymentUiState(

@@ -55,6 +55,7 @@ import com.example.tassty.ui.theme.Neutral40
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.Orange900
 import com.example.tassty.ui.theme.Pink500
+import com.example.tassty.util.VoucherData
 
 @Composable
 fun SpecialCardOffer(){
@@ -290,10 +291,11 @@ fun VoucherLargeCard(
 
 @Composable
 fun VoucherExtraLargeCard(
-    voucher: VoucherUiModel
+    voucher: VoucherUiModel,
+    onCardClick:() -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onCardClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = LocalCustomColors.current.cardBackground
@@ -432,22 +434,22 @@ fun VoucherDiscount(
     }
 }
 
-//@Preview(showBackground = true)
-//@Composable
-//fun PreviewVoucherScreen() {
-//    Column (
-//        modifier = Modifier
-//            .fillMaxWidth()
-//            .padding(24.dp),
-//        verticalArrangement = Arrangement.spacedBy(16.dp)
-//    ) {
-//        VoucherCard(voucher = VoucherData.voucherUiModel[0], status = RestaurantStatus.CLOSED)
-//        VoucherLargeCard(voucher = VoucherData.voucherUiModel[0])
-//        VoucherExtraLargeCard(voucher = VoucherData.voucherUiModel[0])
-//        VoucherSelectorCard(
-//            voucher = VoucherData.voucherUiModel[0],
-//            onCheckedChange = {},
-//            isSelected = true
-//        )
-//    }
-//}
+@Preview(showBackground = true)
+@Composable
+fun PreviewVoucherScreen() {
+    Column (
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        VoucherCard(voucher = VoucherData.voucherUiModel[0], status = RestaurantStatus.CLOSED)
+        VoucherLargeCard(voucher = VoucherData.voucherUiModel[0])
+        //VoucherExtraLargeCard(voucher = VoucherData.voucherUiModel[0])
+        VoucherSelectorCard(
+            voucher = VoucherData.voucherUiModel[0],
+            onCheckedChange = {},
+            isSelected = true
+        )
+    }
+}

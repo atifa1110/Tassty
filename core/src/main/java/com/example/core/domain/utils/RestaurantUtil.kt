@@ -1,15 +1,8 @@
 package com.example.core.domain.utils
 
-import com.example.core.domain.model.Voucher
-import com.example.core.domain.model.VoucherStatus
-import org.threeten.bp.Instant
-import org.threeten.bp.LocalDate
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZoneOffset
-import org.threeten.bp.format.DateTimeFormatter
 import java.text.NumberFormat
-import java.util.Date
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -42,12 +35,12 @@ fun getSubtitle(required: Boolean, max: Int): String {
     }
 }
 
-fun LocalDate.toDisplayFormat(
-    locale: Locale = Locale.forLanguageTag("id-ID")
-): String {
-    val formatter = DateTimeFormatter.ofPattern("dd MMM yyyy", locale)
-    return this.format(formatter)
-}
+//fun LocalDate.toDisplayFormat(
+//    locale: Locale = Locale.forLanguageTag("id-ID")
+//): String {
+//    val formatter = DateTimeFormatter.ofPattern("dd MMM yyyy", locale)
+//    return this.format(formatter)
+//}
 
 data class DateTimeDisplay(
     val header: String,

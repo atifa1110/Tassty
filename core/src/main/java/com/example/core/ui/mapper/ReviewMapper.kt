@@ -2,9 +2,9 @@ package com.example.core.ui.mapper
 
 import com.example.core.domain.model.RestaurantReview
 import com.example.core.domain.model.Review
-import com.example.core.domain.utils.toDisplayFormat
 import com.example.core.ui.model.RestaurantReviewUiModel
 import com.example.core.ui.model.ReviewUiModel
+import com.example.core.utils.DateFormatter
 
 fun Review.toUiModel() = ReviewUiModel(
         id = this.id,
@@ -12,7 +12,7 @@ fun Review.toUiModel() = ReviewUiModel(
         profileImage = profileImage,
         rating = rating,
         comment = comment,
-        date = this.date.toDisplayFormat(),
+        date = DateFormatter.formatDate(this.date),
         orderItems = this.orderItems
 )
 

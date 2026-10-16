@@ -1,13 +1,17 @@
 package com.example.tassty.screen.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.domain.usecase.CreateNewCollectionUseCase
 import com.example.core.domain.usecase.GetAllCategoriesUseCase
 import com.example.core.domain.usecase.GetAuthStatusUseCase
 import com.example.core.domain.usecase.GetNearbyRestaurantsUseCase
-import com.example.core.domain.usecase.GetRecommendedMenusUseCase
+import com.example.core.domain.usecase.GetRecommendedMenusForHomeUseCase
 import com.example.core.domain.usecase.GetRecommendedRestaurantsUseCase
 import com.example.core.domain.usecase.GetSuggestedMenusUseCase
 import com.example.core.domain.usecase.GetTodayVouchersUseCase
@@ -19,10 +23,12 @@ import com.example.core.ui.mapper.toDomain
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.MenuUiModel
 import com.example.core.utils.toImmutableListState
+import com.example.tassty.getGreetingMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,7 +51,7 @@ class HomeViewModel @Inject constructor(
     private val getAllCategoriesUseCase: GetAllCategoriesUseCase,
     private val getRecommendedRestaurantsUseCase: GetRecommendedRestaurantsUseCase,
     private val getNearbyRestaurantsUseCase: GetNearbyRestaurantsUseCase,
-    private val getRecommendedMenusUseCase: GetRecommendedMenusUseCase,
+    private val getRecommendedMenusForHomeUseCase: GetRecommendedMenusForHomeUseCase,
     private val getSuggestedMenusUseCase: GetSuggestedMenusUseCase,
     private val getTodayVouchersUseCase: GetTodayVouchersUseCase,
     private val getCollectionsByIdUseCase: GetCollectionsByIdUseCase,
@@ -80,18 +86,42 @@ class HomeViewModel @Inject constructor(
         }
     }.distinctUntilChanged()
 
+//    @OptIn(ExperimentalCoroutinesApi::class)
+//    private val menuFlow = _refreshTrigger.flatMapLatest { isRefreshed ->
+//        combine(
+//            getRecommendedMenusForHomeUseCase(isRefreshed),
+//            getSuggestedMenusUseCase(fetchFromRemote = isRefreshed),
+//        ) { recommended, suggested ->
+//            HomeMenuSection(
+//                recommendedMenus = recommended.toImmutableListState { it.toUiModel() },
+//                suggestedMenus = suggestedResource
+//            )
+//        }
+//    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val menuFlow = _refreshTrigger.flatMapLatest { isRefreshed ->
-        combine(
-            getRecommendedMenusUseCase(isRefreshed),
-            getSuggestedMenusUseCase(isRefreshed),
-        ) { recommended, suggested ->
-            HomeMenuSection(
-                recommendedMenus = recommended.toImmutableListState { it.toUiModel() },
-                suggestedMenus = suggested.toImmutableListState { it.toUiModel() }
-            )
+    private val menuFlow = _refreshTrigger
+        .flatMapLatest { isRefreshed ->
+            getRecommendedMenusForHomeUseCase(isRefreshed)
         }
-    }
+        .map { recommended ->
+            recommended.toImmutableListState { it.toUiModel() }
+        }
+        .distinctUntilChanged()
+
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val suggestedMenus: Flow<PagingData<MenuUiModel>> =
+        _refreshTrigger
+            .flatMapLatest { isRefreshed ->
+                getSuggestedMenusUseCase(
+                    fetchFromRemote = isRefreshed
+                )
+            }.map { pagingData ->
+                pagingData.map { menu ->
+                    menu.toUiModel()
+                }
+            }.cachedIn(viewModelScope)
 
     private val collectionsFlow = combine(
         getCollectionsUseCase().map { list -> list.map { it.toUiModel() }.toImmutableList() },
@@ -112,6 +142,7 @@ class HomeViewModel @Inject constructor(
         )
     }.distinctUntilChanged()
 
+
     val uiState : StateFlow<HomeUiState> = combine(
         uiFlagsFlow,
         getAuthStatusUseCase(),
@@ -119,24 +150,19 @@ class HomeViewModel @Inject constructor(
         menuFlow,
         collectionsFlow,
     ) { internal, auth, content, menu, collections ->
-        val isMainDataLoading = content.categories.isLoading || menu.recommendedMenus.isLoading
-
-        if (internal.isRefreshing && !isMainDataLoading) {
-            _internalState.update { it.copy(isRefreshing = false) }
-        }
 
         HomeUiState(
-            userName = auth.name ?: "Guest",
-            profileImage = auth.profileImage ?: "",
-            addressName = auth.addressName ?: "Guest Address",
+            greeting = getGreetingMessage(),
+            userName = auth.user.name ?: "Guest",
+            profileImage = auth.user.profileImage ?: "",
+            addressName = auth.user.addressName ?: "Guest Address",
             allCategories = content.categories,
             nearbyRestaurants = content.nearby,
             recommendedRestaurants = content.recommended,
             todayVouchers = content.vouchers,
-            recommendedMenus = menu.recommendedMenus,
-            suggestedMenus = menu.suggestedMenus,
+            recommendedMenus = menu,
             collections = collections,
-            isRefreshing = internal.isRefreshing && isMainDataLoading,
+            isRefreshing = internal.isRefreshing,
             isCollectionSheetVisible = internal.isCollectionSheetVisible,
             isAddCollectionSheet = internal.isAddCollectionSheet,
             isDetailMenuModalVisible = internal.isDetailMenuModalVisible,
@@ -162,31 +188,52 @@ class HomeViewModel @Inject constructor(
             is HomeEvent.OnDismissAddCollectionSheet -> { _internalState.update { it.copy(isAddCollectionSheet = false, isCollectionSheetVisible = true) } }
             is HomeEvent.OnNewCollectionNameChange -> _internalState.update { it.copy(newCollectionName = event.name) }
             is HomeEvent.OnCreateCollection -> handleCreateNewCollection()
-            is HomeEvent.OnRefreshToken -> refreshToken()
+            is HomeEvent.OnRefreshToken -> handleRefreshAction()
+            is HomeEvent.OnPullToRefresh -> handlePullToRefresh()
         }
     }
 
-    private fun refreshToken() = viewModelScope.launch {
-        getRefreshTokenUseCase().collect { response ->
-            when(response){
-                is TasstyResponse.Error -> {
-                    _internalState.update { it.copy(isRefreshing = false) }
-                }
-                is TasstyResponse.Loading -> {
-                    _internalState.update { it.copy(isRefreshing = true) }
-                }
-                is TasstyResponse.Success  -> {
-                    _internalState.update { it.copy(isRefreshing = true) }
-                    _refreshTrigger.emit(true)
+    private fun handlePullToRefresh() {
+        _internalState.update {
+            it.copy(isRefreshing = true)
+        }
+
+        viewModelScope.launch {
+            try {
+                _refreshTrigger.emit(true)
+            } catch (e: Exception) {
+                Log.e(
+                    "HomeViewModel",
+                    "Error saat pull refresh: ${e.message}",
+                    e
+                )
+                _internalState.update {
+                    it.copy(isRefreshing = false)
                 }
             }
         }
     }
 
-    fun onPullToRefresh() {
-        viewModelScope.launch {
-            _internalState.update { it.copy(isRefreshing = true) }
-            _refreshTrigger.emit(true)
+    private fun handleRefreshAction() = viewModelScope.launch {
+        Log.d("HomeViewModel","Button Refresh is Click")
+        _internalState.update { it.copy(isRefreshing = true) }
+        getRefreshTokenUseCase().collect { response ->
+            when(response){
+                is TasstyResponse.Error -> {
+                    Log.d("HomeViewModel","Refresh Token Error")
+                    _internalState.update { it.copy(isRefreshing = false) }
+                    _uiEffect.send(HomeEffect.ShowSnackbar(response.meta.message))
+                }
+                is TasstyResponse.Loading -> {
+                    Log.d("HomeViewModel","Refresh Token Loading")
+                    _internalState.update { it.copy(isRefreshing = true) }
+                }
+                is TasstyResponse.Success  -> {
+                    _internalState.update { it.copy(isRefreshing = false) }
+                    Log.d("HomeViewModel","Refresh Token Success Tersimpan")
+                    _refreshTrigger.emit(true)
+                }
+            }
         }
     }
 

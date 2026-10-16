@@ -70,7 +70,6 @@ fun ReviewScreen(
         onNavigateBack = onNavigateBack
     )
 
-
 }
 
 @Composable
@@ -271,30 +270,30 @@ private fun RatingBarRow(
 
 
 //@Preview(showBackground = true, name = "Light Mode")
-//@Composable
-//fun ReviewLightPreview(){
-//    TasstyTheme {
-//        ReviewContent(
-//            uiState = ReviewUiState(
-//                resource = Resource(
-//                    data = RestaurantReviewUiModel(
-//                        summary = RatingSummary(
-//                            averageRating = 4.0, totalReviews = 200, distribution =
-//                                listOf(
-//                                    StarDistribution(5, 100, 70),
-//                                    StarDistribution(4, 60, 50),
-//                                    StarDistribution(3, 80, 40),
-//                                    StarDistribution(2, 10, 20),
-//                                    StarDistribution(1, 100, 70)
-//                                )
-//                        ), reviews = reviews
-//                    )
-//                )
-//            ),
-//            onNavigateBack = {}
-//        )
-//    }
-//}
+@Composable
+fun ReviewLightPreview(){
+    TasstyTheme {
+        ReviewContent(
+            uiState = ReviewUiState(
+                resource = Resource(
+                    data = RestaurantReviewUiModel(
+                        summary = RatingSummary(
+                            averageRating = 4.0, totalReviews = 200, distribution =
+                                listOf(
+                                    StarDistribution(5, 100, 70),
+                                    StarDistribution(4, 60, 50),
+                                    StarDistribution(3, 80, 40),
+                                    StarDistribution(2, 10, 20),
+                                    StarDistribution(1, 100, 70)
+                                )
+                        ), reviews = RestaurantPreviewData.reviews
+                    )
+                )
+            ),
+            onNavigateBack = {}
+        )
+    }
+}
 
 
 //@Preview(showBackground = true, name = "Dark Mode")

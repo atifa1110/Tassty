@@ -1,34 +1,36 @@
 package com.example.core.domain.usecase
 
-import com.example.core.data.source.remote.network.TasstyResponse
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
+import com.example.core.di.ApplicationScope
 import com.example.core.domain.model.Menu
 import com.example.core.domain.repository.CollectionRepository
 import com.example.core.domain.repository.MenuRepository
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
 class GetSuggestedMenusUseCase @Inject constructor(
-    private val menuRepository: MenuRepository,
-    private val collectionRepository: CollectionRepository
+    private val repository: MenuRepository,
+    private val collectionRepository: CollectionRepository,
+    @ApplicationScope private val applicationScope: CoroutineScope
 ) {
-    operator fun invoke(fetchFromRemote: Boolean = false): Flow<TasstyResponse<List<Menu>>> {
-        return combine(
-            menuRepository.getSuggestedMenus(fetchFromRemote),
-            collectionRepository.observeFavoriteMenuIds()
-        ) { menuResponse, favoriteIds ->
-            when (menuResponse) {
-                is TasstyResponse.Success -> {
-                    val menusWithWishlist = menuResponse.data?.map { menu ->
-                        menu.copy(isWishlist = favoriteIds.contains(menu.id))
-                    }
-                    TasstyResponse.Success(menusWithWishlist, menuResponse.meta)
-                }
-                is TasstyResponse.Error -> menuResponse
-                is TasstyResponse.Loading -> TasstyResponse.Loading()
+    operator fun invoke(fetchFromRemote: Boolean): Flow<PagingData<Menu>> {
+        val pagedMenuFlow = repository.getSuggestedMenus(fetchFromRemote)
+            .cachedIn(applicationScope)
+
+        val favoriteIdsFlow = collectionRepository.observeFavoriteMenuIds()
+
+        return pagedMenuFlow.combine(favoriteIdsFlow) { pagingData, favoriteIds ->
+            val favoriteSet = favoriteIds.toSet()
+
+            pagingData.map { menu ->
+                menu.copy(
+                    isWishlist = favoriteSet.contains(menu.id)
+                )
             }
-        }.flowOn(Dispatchers.Default)
+        }.cachedIn(applicationScope)
     }
 }

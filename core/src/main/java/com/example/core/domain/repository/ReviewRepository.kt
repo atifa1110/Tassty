@@ -20,6 +20,13 @@ interface ReviewRepository {
         comment: String
     ): Flow<TasstyResponse<String>>
 
+    fun createReviewDriver(
+        orderId: String,
+        driverId: String,
+        rating: Int,
+        comment: String
+    ): Flow<TasstyResponse<String>>
+
     fun getReview(restId: String): Flow<TasstyResponse<List<Review>>>
 
     fun getReviewDetail(restId: String): Flow<TasstyResponse<RestaurantReview>>

@@ -1,6 +1,7 @@
 package com.example.tassty.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,9 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +64,111 @@ import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.util.OrderPreviewData
 import com.example.tassty.util.UserData
 
+@Composable
+fun CameraCardFrame(){
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val strokeWidth = 4.dp.toPx()
+        val cornerRadius = 16.dp.toPx()
+        val lineLength = 32.dp.toPx()
+
+        val width = size.width
+        val height = size.height
+
+        // 1. Sudut Kiri Atas
+        drawArc(
+            color = Orange500,
+            startAngle = 180f,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = Offset.Zero,
+            size = Size(cornerRadius * 2, cornerRadius * 2),
+            style = Stroke(width = strokeWidth)
+        )
+
+        drawLine(
+            color = Orange500,
+            start = Offset(0f, cornerRadius),
+            end = Offset(0f, cornerRadius + lineLength),
+            strokeWidth = strokeWidth
+        )
+        drawLine(
+            color = Orange500,
+            start = Offset(cornerRadius, 0f),
+            end = Offset(cornerRadius + lineLength, 0f),
+            strokeWidth = strokeWidth
+        )
+
+        drawLine(
+            color = Orange500,
+            start = Offset(width - cornerRadius - lineLength, 0f),
+            end = Offset(width - cornerRadius, 0f),
+            strokeWidth = strokeWidth
+        )
+        drawLine(
+            color = Orange500,
+            start = Offset(width, cornerRadius),
+            end = Offset(width, cornerRadius + lineLength),
+            strokeWidth = strokeWidth
+        )
+
+        drawArc(
+            color = Orange500,
+            startAngle = 270f,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = Offset(width - (cornerRadius * 2), 0f),
+            size = Size(cornerRadius * 2, cornerRadius * 2),
+            style = Stroke(width = strokeWidth)
+        )
+
+        drawLine(
+            color = Orange500,
+            start = Offset(0f, height - cornerRadius - lineLength),
+            end = Offset(0f, height - cornerRadius),
+            strokeWidth = strokeWidth
+        )
+        drawLine(
+            color = Orange500,
+            start = Offset(cornerRadius, height),
+            end = Offset(cornerRadius + lineLength, height),
+            strokeWidth = strokeWidth
+        )
+        drawArc(
+            color = Orange500,
+            startAngle = 90f,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = Offset(0f, height - (cornerRadius * 2)),
+            size = Size(cornerRadius * 2, cornerRadius * 2),
+            style = Stroke(width = strokeWidth)
+        )
+
+        drawLine(
+            color = Orange500,
+            start = Offset(width - cornerRadius - lineLength, height),
+            end = Offset(width - cornerRadius, height),
+            strokeWidth = strokeWidth
+        )
+        drawLine(
+            color = Orange500,
+            start = Offset(width, height - cornerRadius - lineLength),
+            end = Offset(width, height - cornerRadius),
+            strokeWidth = strokeWidth
+        )
+        drawArc(
+            color = Orange500,
+            startAngle = 0f,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = Offset(
+                width - (cornerRadius * 2),
+                height - (cornerRadius * 2)
+            ),
+            size = Size(cornerRadius * 2, cornerRadius * 2),
+            style = Stroke(width = strokeWidth)
+        )
+    }
+}
 @Composable
 fun ShimmerDebitPaymentCard(
     modifier: Modifier = Modifier

@@ -56,6 +56,7 @@ import kotlinx.collections.immutable.toImmutableList
 fun FavoriteScreen(
     onNavigateBack: () -> Unit,
     onNavigateToRecommended: () -> Unit,
+    onNavigateDetailRest: (String) -> Unit,
     viewModel: FavoriteViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,6 +66,7 @@ fun FavoriteScreen(
         items = uiState.resource,
         snackHostState = snackHostState,
         onNavigateBack = onNavigateBack,
+        onNavigateDetailRest = onNavigateDetailRest,
         onNavigateToRecommended = onNavigateToRecommended
     )
 }
@@ -74,6 +76,7 @@ fun FavoriteContent(
     items: ImmutableList<RestaurantUiModel>?,
     snackHostState: SnackbarHostState,
     onNavigateBack:() -> Unit,
+    onNavigateDetailRest: (String) -> Unit,
     onNavigateToRecommended: () -> Unit,
 ) {
     val scrollState = rememberLazyListState()
@@ -122,7 +125,8 @@ fun FavoriteContent(
 
                 favoriteRestaurantSection(
                     items = items,
-                    onNavigateToRecommended = onNavigateToRecommended
+                    onNavigateToRecommended = onNavigateToRecommended,
+                    onNavigateDetailRest = onNavigateDetailRest
                 )
             }
 
@@ -192,6 +196,7 @@ fun HeaderContent(
 fun LazyListScope.favoriteRestaurantSection(
     items: ImmutableList<RestaurantUiModel>?,
     onNavigateToRecommended: () -> Unit,
+    onNavigateDetailRest: (String) -> Unit
 ){
     if (items == null) {
         return
@@ -206,7 +211,7 @@ fun LazyListScope.favoriteRestaurantSection(
     }else {
         restaurantVerticalListBlock(
             restaurantItems = items,
-            onNavigateToDetail = {}
+            onNavigateToDetailRest = onNavigateDetailRest
         )
     }
 }
@@ -220,7 +225,8 @@ fun FavoriteLightReview() {
             items = RestaurantPreviewData.restaurantUiList,
             snackHostState = snackHostState,
             onNavigateBack = {},
-            onNavigateToRecommended = {}
+            onNavigateToRecommended = {},
+            onNavigateDetailRest = {}
         )
     }
 }

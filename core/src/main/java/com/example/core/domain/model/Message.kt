@@ -1,6 +1,7 @@
 package com.example.core.domain.model
 
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
+
 
 data class Message(
     val id: String,

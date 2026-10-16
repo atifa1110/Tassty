@@ -13,9 +13,11 @@ class OnBoardingViewModel @Inject constructor(
 ): ViewModel(){
 
     fun onGetStartClick() = viewModelScope.launch {
-        updateAuthStatusUseCase{ currentStatus ->
-            currentStatus.copy(
-                isBoardingCompleted = true
+        updateAuthStatusUseCase{ currentSession ->
+            currentSession.copy(
+                appSettings = currentSession.appSettings.copy(
+                    isBoardingCompleted = true
+                ),
             )
         }
     }

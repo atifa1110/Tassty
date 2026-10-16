@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +66,7 @@ fun AddCardScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val stripeTrigger by viewModel.stripeTrigger.collectAsStateWithLifecycle()
     val stripe = remember { Stripe(context, BuildConfig.STRIPE_PUBLISH_KEY) }
+    val isScanningActive by viewModel.isScanningActive.collectAsStateWithLifecycle()
 
     val paymentLauncher = rememberPaymentLauncher(
         publishableKey = BuildConfig.STRIPE_PUBLISH_KEY,
@@ -115,22 +115,34 @@ fun AddCardScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AddCardContent(
-            uiState = uiState,
-            onCardNameChange = viewModel::onCardNameChange,
-            onCardNumberChange = viewModel::onCardNumberChange,
-            onExpireDateChange = viewModel::onExpireDateChange,
-            onCvvNumberChange = viewModel::onCvvChange,
-            onSaveCardCLicked = { viewModel.onSaveClicked() },
-            onColorSelected = viewModel::onColorSelected,
-            onImageSelected = viewModel::onPatternSelected,
-            onNavigateBack = onNavigateBack
-        )
+        if (isScanningActive) {
+            ScanCardScreen(
+                onNavigateBack = {
+                    viewModel.setScanningActive(false)
+                }
+            )
+        } else {
+            AddCardContent(
+                uiState = uiState,
+                onCardNameChange = viewModel::onCardNameChange,
+                onCardNumberChange = viewModel::onCardNumberChange,
+                onExpireDateChange = viewModel::onExpireDateChange,
+                onCvvNumberChange = viewModel::onCvvChange,
+                onSaveCardCLicked = { viewModel.onSaveClicked() },
+                onColorSelected = viewModel::onColorSelected,
+                onImageSelected = viewModel::onPatternSelected,
+                isScanningActive = isScanningActive,
+                onToggleScan = {
+                    viewModel.setScanningActive(true)
+                },
+                onNavigateBack = onNavigateBack
+            )
 
-        LoadingOverlay(
-            isLoading = uiState.isLoading,
-            text = stringResource(R.string.securely_processing)
-        )
+            LoadingOverlay(
+                isLoading = uiState.isLoading,
+                text = stringResource(R.string.securely_processing)
+            )
+        }
     }
 
     CustomBottomSheet(
@@ -159,6 +171,8 @@ fun AddCardContent(
     onSaveCardCLicked:()-> Unit,
     onColorSelected: (CardColorOption) -> Unit,
     onImageSelected:(PatternImage) -> Unit,
+    isScanningActive: Boolean,
+    onToggleScan: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     Scaffold(
@@ -184,7 +198,7 @@ fun AddCardContent(
         },
         topBar = {
             AddCardTopAppBar(
-                onAddClick = {},
+                onAddClick = onToggleScan,
                 onBackClick = onNavigateBack
             )
         }
@@ -375,6 +389,7 @@ fun AddCardLightPreview() {
     TasstyTheme {
         AddCardContent(
             uiState = mockUiState,
+            isScanningActive = true,
             onCardNumberChange = {},
             onCardNameChange = {},
             onCvvNumberChange = {},
@@ -382,34 +397,7 @@ fun AddCardLightPreview() {
             onSaveCardCLicked = {},
             onColorSelected = {},
             onImageSelected = {},
-            onNavigateBack = {}
-        )
-    }
-}
-
-//@Preview(showBackground = true, name = "Dark Mode")
-@Composable
-fun AddCardDarkPreview() {
-    val mockUiState = AddCardUiState(
-        selectedColor = colorList[3],
-        selectedImage = patterns[0],
-        cardName = "Luna Fiorenza",
-        cardNumber = "4242424242424242",
-        expireDate = "1226",
-        cvv = "123",
-        isLoading = true
-    )
-
-    TasstyTheme(darkTheme = true) {
-        AddCardContent(
-            uiState = mockUiState,
-            onCardNumberChange = {},
-            onCardNameChange = {},
-            onCvvNumberChange = {},
-            onExpireDateChange = {},
-            onSaveCardCLicked = {},
-            onColorSelected = {},
-            onImageSelected = {},
+            onToggleScan = {},
             onNavigateBack = {}
         )
     }

@@ -1,7 +1,9 @@
 package com.example.core.data.model
 
 import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class DetailOrderDto(
     val id: String,
     @SerializedName("order_number")
@@ -27,6 +29,8 @@ data class DetailOrderDto(
     val chatChannelId : String? = null,
     @SerializedName("restaurant_review_id")
     val restaurantReviewId: String?= null,
+    @SerializedName("driver_review_id")
+    val driverReviewId: String?= null,
     val restaurant: RestaurantDto,
     @SerializedName("user_addresses")
     val userAddress: UserAddressDto,

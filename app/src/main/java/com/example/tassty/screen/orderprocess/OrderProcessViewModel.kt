@@ -5,16 +5,22 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.data.source.remote.network.TasstyResponse
+import com.example.core.domain.model.DriverLocation
 import com.example.core.domain.usecase.CreateChatChannelUseCase
 import com.example.core.domain.usecase.GetDetailOrderRouteUseCase
 import com.example.core.domain.usecase.GetDetailOrderUseCase
-import com.example.core.domain.usecase.TrackDriverLocationUseCase
+import com.example.core.domain.usecase.GetDriverLocationUseCase
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.mapper.toUiOrderModel
+import com.example.core.ui.model.OrderItemUiModel
 import com.example.core.ui.model.OrderStatus
 import com.example.core.utils.mapToResource
+import com.example.tassty.RatingType
 import com.example.tassty.navigation.OrderProcessDestination
+import com.example.tassty.navigation.RatingNavArg
+import com.example.tassty.screen.detailorder.DetailOrderEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +29,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,7 +44,7 @@ class OrderProcessViewModel @Inject constructor(
     private val getDetailOrderUseCase: GetDetailOrderUseCase,
     private val createChatChannelUseCase: CreateChatChannelUseCase,
     private val getDetailOrderRouteUseCase: GetDetailOrderRouteUseCase,
-    private val trackDriverLocationUseCase: TrackDriverLocationUseCase
+    private val getDriverLocationUseCase: GetDriverLocationUseCase
 ) : ViewModel() {
 
     val orderId = OrderProcessDestination.getId(savedStateHandle)
@@ -43,46 +53,35 @@ class OrderProcessViewModel @Inject constructor(
     private val _events = MutableSharedFlow<OrderProcessEvent>()
     val events: SharedFlow<OrderProcessEvent> = _events.asSharedFlow()
 
-    private var isTrackingStarted = false
-    private var trackingJob: kotlinx.coroutines.Job? = null
+    private var arrivedModalJob: Job? = null
+
+    val driverLocations = getDriverLocationUseCase(orderId)
+            .runningFold(emptyList<DriverLocation>()) { locations, location ->
+                locations + location
+            }
+
+    private val detailOrder = getDetailOrderUseCase(orderId)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                TasstyResponse.Loading()
+            )
 
     val uiState: StateFlow<OrderProcessUiState> = combine(
-        getDetailOrderUseCase(orderId),
+        detailOrder,
         getDetailOrderRouteUseCase(orderId),
-        trackDriverLocationUseCase(orderId),
+        driverLocations,
         _internalState
-    ) { detailResource, routeResource, track, internal ->
+    ) { detailResource, routeResource, driverLocation, internal ->
 
         val detailUi = detailResource.mapToResource { it.toUiModel() }
         val baseRouteUi = routeResource.mapToResource { it.toUiOrderModel() }
-        val allPoints = baseRouteUi.data?.polylinePoints ?: emptyList()
-
-        val isDelivery = detailUi.data?.status == OrderStatus.ON_DELIVERY
-
-        val currentIndex = if (isDelivery) track.currentStepIndex else null
-
-        val driverPos = if (isDelivery) {
-            if (currentIndex != null && allPoints.isNotEmpty()) {
-                allPoints.getOrNull(currentIndex) ?: detailUi.data?.restaurant?.location
-            } else {
-                detailUi.data?.restaurant?.location
-            }
-        } else {
-            null
-        }
-
-        if ((detailUi.data?.status == OrderStatus.COMPLETED)
-            && !internal.isArrivedModalVisible) {
-            showArrivedModal()
-        }
 
         OrderProcessUiState(
             detail = detailUi,
             route = baseRouteUi,
-            driverPosition = driverPos,
-            isArrivedModalVisible = internal.isArrivedModalVisible,
-            currentStepIndex = currentIndex,
-            isSimulated = track.isSimulated
+            driverLocation = driverLocation,
+            isArrivedModalVisible = internal.isArrivedModalVisible
         )
     }.stateIn(
         scope = viewModelScope,
@@ -90,41 +89,32 @@ class OrderProcessViewModel @Inject constructor(
         initialValue = OrderProcessUiState()
     )
 
-//    init {
-//        viewModelScope.launch {
-//            getDetailOrderUseCase(orderId).collect { resource ->
-//                if (resource is TasstyResponse.Success) {
-//                    val status = resource.data?.toUiModel()
-//                    if (status?.status == OrderStatus.ON_DELIVERY) {
-//                        startRealtimeTracking()
-//                    }
-//                }
-//            }
-//        }
-//    }
+    init {
+        observeOrderCompleted()
+    }
 
-    fun startRealtimeTracking() {
-        if (isTrackingStarted) return
-
-        isTrackingStarted = true
-        trackingJob?.cancel()
-        trackingJob = viewModelScope.launch {
-            trackDriverLocationUseCase(orderId).collect { payload ->
-                Log.d("OrderProcessViewModel",payload.toString())
-                _internalState.update {
-                    it.copy(
-                        currentStepIndex = payload.currentStepIndex,
-                        isSimulated = payload.isSimulated
-                    )
+    private fun observeOrderCompleted() {
+        viewModelScope.launch {
+            detailOrder
+                .map { it.mapToResource { order -> order.toUiModel() }.data?.status }
+                .distinctUntilChanged()
+                .collect { status ->
+                    if (status == OrderStatus.COMPLETED) {
+                        showArrivedModal()
+                    }
                 }
-            }
         }
     }
 
     private fun showArrivedModal() {
-        viewModelScope.launch {
+        arrivedModalJob?.cancel()
+        arrivedModalJob = viewModelScope.launch {
             delay(3000)
-            _internalState.update { it.copy(isArrivedModalVisible = true) }
+            _internalState.update {
+                it.copy(
+                    isArrivedModalVisible = true
+                )
+            }
         }
     }
 
@@ -156,9 +146,19 @@ class OrderProcessViewModel @Inject constructor(
         }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        isTrackingStarted = false
-        trackingJob?.cancel()
+    fun onRatingDriverClick() = viewModelScope.launch {
+        val state = uiState.value.detail.data?: return@launch
+        val data = RatingNavArg(
+            orderId = state.id,
+            orderNumber = state.orderNumber,
+            createdAt = state.createdAt,
+            menuId = "",
+            imageUrl = state.driver.profileImage,
+            name = state.restaurant.name,
+            ratingType = RatingType.DRIVER,
+            restaurantId = "",
+            driverId = state.driver.id
+        )
+        _events.emit(OrderProcessEvent.NavigateToRatingDriver(data))
     }
 }

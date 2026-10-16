@@ -5,6 +5,7 @@ import com.example.core.data.model.ReviewDto
 import com.example.core.data.source.remote.api.ReviewApiService
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.data.source.remote.network.safeApiCall
+import com.example.core.data.source.remote.request.ReviewDriverRequest
 import com.example.core.data.source.remote.request.ReviewMenuRequest
 import com.example.core.data.source.remote.request.ReviewRestaurantRequest
 import javax.inject.Inject
@@ -19,6 +20,11 @@ class ReviewNetworkDataSource @Inject constructor(
     suspend fun createReviewMenu(orderItemId: String, request: ReviewMenuRequest): TasstyResponse<Unit> {
         return safeApiCall { service.createMenuReview(orderItemId = orderItemId, request = request) }
     }
+
+    suspend fun createReviewDriver(orderId: String, request: ReviewDriverRequest): TasstyResponse<Unit> {
+        return safeApiCall { service.createDriverReview(orderId = orderId, request = request) }
+    }
+
     suspend fun getReview(restId: String): TasstyResponse<List<ReviewDto>> {
         return safeApiCall { service.getReview(restId = restId) }
     }

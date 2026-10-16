@@ -5,6 +5,7 @@ import com.example.core.data.model.ProfileDto
 import com.example.core.data.model.SetupDto
 import com.example.core.data.model.UserAddressDto
 import com.example.core.data.model.UserDto
+import com.example.core.data.model.UserSubscriptionDto
 import com.example.core.data.source.remote.network.BaseResponse
 import com.example.core.data.source.remote.request.AddressRequest
 import com.example.core.data.source.remote.request.SaveCardRequest
@@ -28,6 +29,7 @@ interface UserApiService {
     @POST("users/profile")
     suspend fun updateUserProfile(
         @Part("name") name: RequestBody,
+        @Part("phone_number") phoneNumber: RequestBody,
         @Part profileImage: MultipartBody.Part?
     ): BaseResponse<ProfileDto>
 
@@ -62,5 +64,9 @@ interface UserApiService {
     suspend fun deleteUserCard(
         @Path("cardId") cardId: String
     ): BaseResponse<Unit>
+
+    @GET("users/subscribe")
+    suspend fun getUserSubscription(
+    ): BaseResponse<UserSubscriptionDto>
 
 }

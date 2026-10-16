@@ -1,5 +1,7 @@
 package com.example.core.data.source.remote.datasource
 
+import com.example.core.data.model.DetailVoucherDto
+import com.example.core.data.model.RestaurantDto
 import com.example.core.data.model.VoucherDto
 import com.example.core.data.source.remote.api.VoucherApiService
 import com.example.core.data.source.remote.network.TasstyResponse
@@ -25,5 +27,9 @@ class VoucherNetworkDataSource @Inject constructor(
         return safeApiCall {
             voucherApi.getUserVoucher()
         }
+    }
+
+    suspend fun getDetailVoucher(voucherId: String): TasstyResponse<DetailVoucherDto> {
+        return safeApiCall{ voucherApi.getDetailVoucher(voucherId)}
     }
 }

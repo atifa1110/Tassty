@@ -7,6 +7,7 @@ import com.example.core.data.source.remote.request.AddressRequest
 import com.example.core.domain.model.CardUser
 import com.example.core.domain.model.User
 import com.example.core.domain.model.UserAddress
+import com.example.core.domain.model.UserSubscription
 import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
@@ -18,7 +19,7 @@ interface UserRepository {
 
     fun getUserProfile(): Flow<TasstyResponse<User>>
 
-    fun updateUserProfile(name: String, imageUri: Uri?, context: Context): Flow<TasstyResponse<String>>
+    fun updateUserProfile(name: String, phoneNumber : String, imageUri: Uri?, context: Context): Flow<TasstyResponse<String>>
 
     fun getSetupIntentSecret(): Flow<TasstyResponse<String>>
 
@@ -27,4 +28,6 @@ interface UserRepository {
     fun getUserCard(): Flow<TasstyResponse<List<CardUser>>>
 
     fun deleteUserCard(cardId: String): Flow<TasstyResponse<String>>
+
+    fun getUserSubscription() : Flow<TasstyResponse<UserSubscription>>
 }

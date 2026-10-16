@@ -12,9 +12,10 @@ class UpdateUserProfileUseCase @Inject constructor(
 ) {
     operator fun invoke(
         name: String,
+        phoneNumber: String,
         imageUri: Uri?,
         context: Context
     ): Flow<TasstyResponse<String>>{
-        return repository.updateUserProfile(name,imageUri,context)
+        return repository.updateUserProfile(name,phoneNumber,imageUri,context)
     }
 }

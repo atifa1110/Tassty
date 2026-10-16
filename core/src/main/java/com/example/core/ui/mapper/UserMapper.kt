@@ -5,8 +5,12 @@ import com.example.core.domain.model.UserAddress
 import com.example.core.ui.model.UserAddressUiModel
 import com.example.core.domain.model.Driver
 import com.example.core.domain.model.User
+import com.example.core.domain.model.UserSubscription
+import com.example.core.domain.utils.toFormattedPhone
 import com.example.core.ui.model.DriverUiModel
+import com.example.core.ui.model.UserSubscriptionUiModel
 import com.example.core.ui.model.UserUiModel
+import com.example.core.utils.DateFormatter
 import com.google.android.gms.maps.model.LatLng
 
 fun User.toUiModel(): UserUiModel {
@@ -14,7 +18,10 @@ fun User.toUiModel(): UserUiModel {
         id = this.id,
         email = this.email,
         name = this.name,
+        phoneNumber = this.phoneNumber,
         profileImage = this.profileImage,
+        points = this.points.toString(),
+        membershipTier = "${this.membershipTier.displayName} Member",
         categoryIds = this.categoryIds.map { it.toUiModel() }
     )
 }
@@ -42,7 +49,7 @@ fun UserAddress.toUiModel() = UserAddressUiModel(
     addressType = this.addressType,
     isPrimary = this.isPrimary,
     isSelected = false,
-    isSwipeActionVisible = true
+    isSwipeActionVisible = false
 )
 
 fun UserAddressUiModel.toDomain(): UserAddress{
@@ -67,3 +74,11 @@ fun Driver.toUiModel(): DriverUiModel {
         profileImage = this.profileImage
     )
 }
+
+fun UserSubscription.toUiModel() = UserSubscriptionUiModel(
+    id = this.id,
+    subscriptionId = this.subscriptionId,
+    status = this.status,
+    isTrial = this.isTrial,
+    endDate = DateFormatter.formatEndDate(this.endDate)
+)

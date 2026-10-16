@@ -8,7 +8,7 @@ import com.example.tassty.util.OrderPreviewData
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
-import org.threeten.bp.LocalDate
+import java.time.LocalDate
 
 data class OrderUiState (
     val orders: Resource<ImmutableList<OrderUiModel>> = Resource(),

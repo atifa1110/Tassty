@@ -2,14 +2,16 @@ package com.example.core.data.source.remote.api
 
 import com.example.core.data.model.ChatChannelResponse
 import com.example.core.data.model.DetailOrderDto
+import com.example.core.data.model.OrderCalculationDto
 import com.example.core.data.model.OrderData
 import com.example.core.data.model.OrderDto
 import com.example.core.data.model.PaymentChannelDto
 import com.example.core.data.model.PaymentDto
 import com.example.core.data.model.RouteDto
 import com.example.core.data.source.remote.network.BaseResponse
+import com.example.core.data.source.remote.request.CalculateOrderRequest
 import com.example.core.data.source.remote.request.CreateChannelRequest
-import com.example.core.data.source.remote.request.OrderRequest
+import com.example.core.data.source.remote.request.CreateOrderRequest
 import com.example.core.data.source.remote.request.PaymentRequest
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -20,8 +22,13 @@ interface OrderApiService {
 
     @POST("orders")
     suspend fun createOrder(
-        @Body request: OrderRequest
+        @Body request: CreateOrderRequest
     ): BaseResponse<OrderData>
+
+    @POST("orders/calculate")
+    suspend fun getOrderCalculatePrice(
+        @Body request: CalculateOrderRequest
+    ): BaseResponse<OrderCalculationDto>
 
     @GET("orders")
     suspend fun getUserOrders(

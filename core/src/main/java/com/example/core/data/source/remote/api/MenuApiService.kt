@@ -4,13 +4,19 @@ import com.example.core.data.model.MenuDto
 import com.example.core.data.source.remote.network.BaseResponse
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface MenuApiService {
+
     @GET("menus/recommended")
-    suspend fun getRecommendedMenus()
-    : BaseResponse<List<MenuDto>>
+    suspend fun getRecommendedMenus(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int = 10
+    ): BaseResponse<List<MenuDto>>
 
     @GET("menus/suggested")
-    suspend fun getSuggestedMenus()
-    : BaseResponse<List<MenuDto>>
+    suspend fun getSuggestedMenus(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int = 10
+    ): BaseResponse<List<MenuDto>>
 }

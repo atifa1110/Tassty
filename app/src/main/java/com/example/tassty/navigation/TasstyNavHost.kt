@@ -1,39 +1,44 @@
 package com.example.tassty.navigation
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.example.core.data.model.AppSettings
 import com.example.core.data.model.AuthStatus
 import com.example.core.data.model.RegistrationStep
+import com.example.tassty.RatingType
 import com.example.tassty.VerificationType
+import com.example.tassty.activity.MainActivity
 import com.example.tassty.activity.MainViewModel
 import com.example.tassty.screen.dashboard.CartDestination
+import com.example.tassty.screen.detailorder.DetailOrderScreen
 import com.example.tassty.screen.payment.PaymentScreen
 
 @Composable
 fun TasstyNavHost(
     modifier: Modifier = Modifier,
     initialCid: String? = null,
-    authStatus: AuthStatus,
+    appSetting: AppSettings,
     navController: NavHostController,
     viewModel: MainViewModel = hiltViewModel()
 ) {
     val startDestination = when{
-        !authStatus.isBoardingCompleted -> OnBoardingDestination.route
-        authStatus.isLoggedIn -> MainGraph.route
+        !appSetting.isBoardingCompleted -> OnBoardingDestination.route
+        appSetting.isLoggedIn -> MainGraph.route
         else -> AuthGraph.route
     }
 
     val startAuthDestination = when {
-        authStatus.registrationStep == RegistrationStep.REGISTERED && !authStatus.isVerified ->
+        appSetting.registrationStep == RegistrationStep.REGISTERED && !appSetting.isVerified ->
             VerifyDestination.createRoute(VerificationType.REGISTRATION,300,60)
-        authStatus.isVerified && !authStatus.hasCompletedSetup ->
+        appSetting.isVerified && !appSetting.hasCompletedSetup ->
             SetUpCuisineDestination.route
-        authStatus.isVerified && authStatus.hasCompletedSetup ->
+        appSetting.isVerified && appSetting.hasCompletedSetup ->
             SetUpCompletedDestination.route
-        authStatus.isLoggedIn && authStatus.hasCompletedSetup ->
+        appSetting.isLoggedIn && appSetting.hasCompletedSetup ->
             MainGraph.route
         else -> LoginDestination.route
     }
@@ -72,7 +77,9 @@ fun TasstyNavHost(
                 }
             },
             onNavigateToHome = {
-                navController.navigate(MainGraph.route)
+                navController.navigate(MainGraph.route) {
+                    popUpTo(0) { inclusive = true }
+                }
             },
             onNavigateToRegister = {
                 navController.navigate(RegisterDestination.route){
@@ -98,7 +105,7 @@ fun TasstyNavHost(
             },
             onNavigateToComplete = {
                 navController.navigate(SetUpCompletedDestination.route)
-            }
+            },
         )
         mainGraph(
             initialCid = initialCid,
@@ -113,6 +120,9 @@ fun TasstyNavHost(
             },
             onNavigateToRecommended = {
                 navController.navigate(RecommendedDestination.route)
+            },
+            onNavigateToRecommendedMenu = {
+                navController.navigate(RecommendedMenuDestination.route)
             },
             onNavigateToNearbyRestaurant = {
                 navController.navigate(NearbyDestination.route)
@@ -133,6 +143,17 @@ fun TasstyNavHost(
             onNavigateToFavorite = {
                 navController.navigate(FavoriteDestination.route)
             },
+            onNavigateToCart = {
+                val route = MainDestination.createRoute("cart")
+
+                Log.d("DashboardDebug", "navigate route = $route")
+
+                navController.navigate(route) {
+                    popUpTo(MainGraph.route) {
+                        inclusive = false
+                    }
+                }
+            },
             onNavigateToDetailRest = { id ->
                 navController.navigate(DetailRestaurantDestination.createRoute(id))
             },
@@ -148,11 +169,14 @@ fun TasstyNavHost(
             onNavigateToVoucher = {
                 navController.navigate(VoucherDestination.route)
             },
+            onNavigateToDetailVoucher = { voucherId ->
+                navController.navigate(DetailVoucherDestination.createRoute(voucherId))
+            },
             onNavigateToAddress = {
                 navController.navigate(AddressDestination.route)
             },
-            onNavigateToPayment = { id, total->
-                navController.navigate(PaymentDestination.createRoute(id,total))
+            onNavigateToPayment = { id, total, paymentType ->
+                navController.navigate(PaymentDestination.createRoute(id = id, total = total, paymentType = paymentType.name))
             },
             onNavigateToCard = {
                 navController.navigate(CardDestination.route)
@@ -193,6 +217,10 @@ fun TasstyNavHost(
             onNavigateToEditProfile = {
                 navController.navigate(EditProfileDestination.route)
             },
+
+            onNavigateToSubscriptions = {
+                navController.navigate(SubscriptionDestination.route)
+            },
             onNavigateToTerm = {
                 navController.navigate(TermDestination.route)
             },
@@ -201,6 +229,15 @@ fun TasstyNavHost(
             },
             onNavigateToDetailLocation = { data ->
                 navController.navigate(DetailLocationDestination.createRoute(data))
+            },
+            onReviewSuccess = { message, type, menuId ->
+                val savedStateHandle = navController.previousBackStackEntry?.savedStateHandle
+                savedStateHandle?.set("review_message", message)
+                savedStateHandle?.set("review_type", type)
+
+                if (type == RatingType.MENU) {
+                    savedStateHandle?.set("review_menu_id", menuId)
+                }
             }
         )
     }

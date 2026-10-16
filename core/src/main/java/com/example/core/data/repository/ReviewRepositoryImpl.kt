@@ -3,6 +3,7 @@ package com.example.core.data.repository
 import com.example.core.data.mapper.toDomain
 import com.example.core.data.source.remote.datasource.ReviewNetworkDataSource
 import com.example.core.data.source.remote.network.TasstyResponse
+import com.example.core.data.source.remote.request.ReviewDriverRequest
 import com.example.core.data.source.remote.request.ReviewMenuRequest
 import com.example.core.data.source.remote.request.ReviewRestaurantRequest
 import com.example.core.domain.model.RestaurantReview
@@ -47,6 +48,25 @@ class ReviewRepositoryImpl @Inject constructor(
 
         val request = ReviewMenuRequest(rating = rating, tags = tags,comment = comment)
         val response = dataSource.createReviewMenu(orderItemId = orderItemId ,request = request)
+        when(response){
+            is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
+            is TasstyResponse.Success -> {
+                emit(TasstyResponse.Success(response.meta.message,response.meta))
+            }
+            else -> {}
+        }
+    }.flowOn(Dispatchers.IO)
+
+    override fun createReviewDriver(
+        orderId: String,
+        driverId: String,
+        rating: Int,
+        comment: String
+    ): Flow<TasstyResponse<String>> = flow {
+        emit(TasstyResponse.Loading())
+
+        val request = ReviewDriverRequest(driverId = driverId, rating = rating, comment = comment)
+        val response = dataSource.createReviewDriver(orderId = orderId, request = request)
         when(response){
             is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
             is TasstyResponse.Success -> {

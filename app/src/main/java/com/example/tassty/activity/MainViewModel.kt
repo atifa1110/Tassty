@@ -2,6 +2,7 @@ package com.example.tassty.activity
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.data.model.AppSession
 import com.example.core.data.model.AuthStatus
 import com.example.core.domain.usecase.GetAuthStatusUseCase
 import com.example.core.domain.usecase.ObserveChatConnectionUseCase
@@ -34,7 +35,7 @@ class MainViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = AuthStatus()
+            initialValue = AppSession()
         )
 
     val isChatConnected: StateFlow<Boolean> = observeChatConnectionUseCase()

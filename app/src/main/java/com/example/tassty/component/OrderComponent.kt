@@ -351,8 +351,10 @@ fun OrderMenuListCard(
 @Composable
 fun DeliveryDriverCard(
     driver: DriverUiModel,
+    onReviewClick: () -> Unit,
     onMessageClick : () -> Unit,
-    isProcess: Boolean = true
+    isProcess: Boolean = true,
+    markAsReview: Boolean = false
 ) {
     Column (Modifier.padding(horizontal = 24.dp)) {
         Card(
@@ -474,11 +476,22 @@ fun DeliveryDriverCard(
                             contentDescription = "top app bar icon",
                             modifier = Modifier
                                 .size(36.dp)
-                                .clickable(
-                                    onClick = { onMessageClick() }
-                                )
+                                .clickable(onClick = onMessageClick)
                         )
                     }
+                }
+
+                if(!markAsReview) {
+                    CircleImageIcon(
+                        boxColor = Orange500,
+                        icon = R.drawable.pencil_alt,
+                        iconSize = 16.dp,
+                        iconColor = Neutral10,
+                        contentDescription = "top app bar icon",
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clickable(onClick = onReviewClick)
+                    )
                 }
             }
         }
@@ -815,18 +828,18 @@ fun DashedLine(
     }
 }
 
-//@Preview(showBackground = true)
+@Preview(showBackground = true)
 @Composable
 fun OrderCardPreview(){
     TasstyTheme{
         Column (Modifier.fillMaxSize()){
             OrderListCard(order = OrderPreviewData.orderUiList[0]) { }
-            OrderCard(order =OrderPreviewData.orderUiList[0]) { }
-            ///DeliveryDriverCard(driver = , onMessageClick = {}, isProcess = false)
-            OrderMenuListCard(item = OrderPreviewData.listOrder[0]) { }
-            DeliveryDetailCard(
-                order = OrderPreviewData.listOrder
-            )
+            OrderCard(order = OrderPreviewData.orderUiList[0]) { }
+            DeliveryDriverCard(driver = DriverUiModel(id="", name = "Atifa", rating = 4.3, profileImage = ""), onMessageClick = {}, onReviewClick = {}, isProcess = false)
+//            OrderMenuListCard(item = OrderPreviewData.listOrder[0]) { }
+//            DeliveryDetailCard(
+//                order = OrderPreviewData.listOrder
+//            )
         }
     }
 }

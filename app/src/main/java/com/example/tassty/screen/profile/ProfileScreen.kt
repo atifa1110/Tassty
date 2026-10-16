@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +75,10 @@ import com.example.tassty.ui.theme.Pink50
 import com.example.tassty.ui.theme.Pink500
 import com.example.tassty.ui.theme.Pink600
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.core.domain.utils.toFormattedPhone
+import com.example.core.ui.mapper.empty
+import com.example.core.ui.model.UserUiModel
+import com.example.tassty.component.CancelSubscriptionContent
 import com.example.tassty.component.LoadingOverlay
 import com.example.tassty.ui.theme.TasstyTheme
 
@@ -88,6 +93,7 @@ fun ProfileScreen(
     onNavigateToLogin: () -> Unit,
     onNavigateToEditProfile: () -> Unit,
     onNavigateToTerm: () -> Unit,
+    onNavigateToSubscriptions:() -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -112,6 +118,7 @@ fun ProfileScreen(
             uiState = uiState,
             snackHostState = snackHostState,
             onShowLogoutSheet = { viewModel.handleShowLogoutSheet(true) },
+            onShowCancelSubscribeSheet = { viewModel.handleShowCancelSubscribeSheet(true) },
             onDarkMode = viewModel::onDarkMode,
             onNavigateToCollection = onNavigateToCollection,
             onNavigateToFavorite = onNavigateToFavorite,
@@ -120,7 +127,8 @@ fun ProfileScreen(
             onNavigateToCard = onNavigateToCard,
             onNavigateToOrder = onNavigateToOrder,
             onNavigateToEditProfile = onNavigateToEditProfile,
-            onNavigateToTerm = onNavigateToTerm
+            onNavigateToTerm = onNavigateToTerm,
+            onNavigateToSubscriptions = onNavigateToSubscriptions
         )
 
         LoadingOverlay(
@@ -139,12 +147,26 @@ fun ProfileScreen(
             onDismissClick = { viewModel.handleShowLogoutSheet(false) }
         )
     }
+
+    CustomBottomSheet(
+        visible = uiState.isCancelSubscribeSheetVisible,
+        onDismiss = {},
+        dismissOnClickOutside = false
+    ) {
+        CancelSubscriptionContent(
+            endDate = uiState.endDate,
+            onDelete = viewModel::onCancelSubscribe,
+            onDismissClick = { viewModel.handleShowCancelSubscribeSheet(false) }
+        )
+    }
 }
+
 @Composable
 fun ProfileContent(
     uiState: ProfileUiState,
     snackHostState : SnackbarHostState,
     onShowLogoutSheet:() -> Unit,
+    onShowCancelSubscribeSheet:() -> Unit,
     onDarkMode:(Boolean) -> Unit,
     onNavigateToCollection: () -> Unit,
     onNavigateToFavorite:() -> Unit,
@@ -153,7 +175,8 @@ fun ProfileContent(
     onNavigateToCard: ()-> Unit,
     onNavigateToOrder: ()-> Unit,
     onNavigateToTerm: () -> Unit,
-    onNavigateToEditProfile: () -> Unit
+    onNavigateToEditProfile: () -> Unit,
+    onNavigateToSubscriptions: () -> Unit
 ) {
     Scaffold (
         containerColor = LocalCustomColors.current.background,
@@ -172,9 +195,7 @@ fun ProfileContent(
         ) {
             item(key = "header") {
                 ProfileHeaderSection(
-                    name = uiState.name,
-                    imageUrl = uiState.imageUrl,
-                    email = uiState.email
+                    uiState = uiState
                 )
                 Divider32()
             }
@@ -186,7 +207,9 @@ fun ProfileContent(
                     onNavigateToVoucher = onNavigateToVoucher,
                     onNavigateToAddress = onNavigateToAddress,
                     onNavigateToCard = onNavigateToCard,
-                    onNavigateToOrder = onNavigateToOrder
+                    onNavigateToOrder = onNavigateToOrder,
+                    onNavigateToSubscriptions = onNavigateToSubscriptions,
+                    onShowCancelSubscribeSheet = onShowCancelSubscribeSheet
                 )
                 Divider32()
             }
@@ -221,9 +244,7 @@ fun ProfileContent(
 
 @Composable
 fun ProfileHeaderSection(
-    name: String,
-    imageUrl: String,
-    email:String,
+    uiState: ProfileUiState
 ) {
     Column(Modifier.padding(horizontal = 24.dp)){
         Card(
@@ -267,7 +288,7 @@ fun ProfileHeaderSection(
                                 contentAlignment = Alignment.Center
                             ) {
                                 CommonImage(
-                                    imageUrl = imageUrl,
+                                    imageUrl = uiState.profile.profileImage,
                                     name = "profile picture"
                                 )
                             }
@@ -282,19 +303,19 @@ fun ProfileHeaderSection(
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = name,
+                                text = uiState.profile.name,
                                 style = LocalCustomTypography.current.h4Bold,
                                 color = Neutral10
                             )
 
                             Text(
-                                text = email,
+                                text = uiState.profile.name,
                                 style = LocalCustomTypography.current.bodyXtraSmallMedium,
                                 color = Neutral10
                             )
 
                             Text(
-                                text = "0791-1234-5678",
+                                text = "+62 ${uiState.profile.phoneNumber}",
                                 style = LocalCustomTypography.current.bodyXtraSmallMedium,
                                 color = Neutral10
                             )
@@ -326,13 +347,17 @@ fun ProfileHeaderSection(
                         Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.gold_member),
+                                text = uiState.profile.membershipTier,
                                 style = LocalCustomTypography.current.h7Bold,
                                 color = Neutral10
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Start
+                            ) {
                                 Text(
-                                    text = stringResource(R.string.point_number),
+                                    text = uiState.profile.points,
                                     style = LocalCustomTypography.current.h8Bold,
                                     color = Neutral10
                                 )
@@ -374,12 +399,14 @@ fun ProfileHeaderSection(
 
 @Composable
 fun ProfileMenuSection(
+    onShowCancelSubscribeSheet:() -> Unit,
     onNavigateToCollection: () -> Unit,
     onNavigateToFavorite:() -> Unit,
     onNavigateToVoucher: () -> Unit,
     onNavigateToAddress: () -> Unit,
     onNavigateToCard: ()-> Unit,
-    onNavigateToOrder: ()-> Unit
+    onNavigateToOrder: ()-> Unit,
+    onNavigateToSubscriptions: ()-> Unit
 ) {
     Column(
         modifier = Modifier
@@ -426,7 +453,7 @@ fun ProfileMenuSection(
                     iconColor = Orange600,
                     boxColor = Orange100,
                     title = stringResource(R.string.subscriptions),
-                    onClick = {}
+                    onClick = onNavigateToSubscriptions
                 )
 
                 HorizontalDivider(color = LocalCustomColors.current.divider)
@@ -475,8 +502,8 @@ fun ProfileMenuSection(
                     icon = R.drawable.calendar,
                     iconColor = Blue500,
                     boxColor = Blue100,
-                    title = stringResource(R.string.invite_friends),
-                    onClick = {}
+                    title = stringResource(R.string.cancel_subscription),
+                    onClick = onShowCancelSubscribeSheet
                 )
             }
         }
@@ -630,42 +657,22 @@ fun ProfileMenuSwitchItem(
 
 
 //@Preview(showBackground = true, name = "Light Mode")
-//@Composable
-//fun ProfileLightPreview() {
-//    val snackHostState = remember { SnackbarHostState() }
-//    TasstyTheme {
-//        ProfileContent(
-//            uiState = ProfileUiState(
-//                name = "Atifa Fiorenza",
-//                email = "atifafiorenza24@gmail.com",
-//                imageUrl = "",
-//                isDarkMode = true
-//            ),
-//            onShowLogoutSheet = {},
-//            onDarkMode = {},
-//            snackHostState = snackHostState,
-//            onNavigateToCard = {},
-//            onNavigateToOrder = {},
-//            onNavigateToVoucher = {},
-//            onNavigateToAddress = {},
-//            onNavigateToFavorite = {},
-//            onNavigateToCollection = {},
-//            onNavigateToEditProfile = {},
-//            onNavigateToTerm = {}
-//        )
-//    }
-//}
-//
-//@Preview(showBackground = true, name = "Dark Mode")
 @Composable
-fun ProfileDarkPreview() {
+fun ProfileLightPreview() {
     val snackHostState = remember { SnackbarHostState() }
-    TasstyTheme (darkTheme = true){
+    TasstyTheme {
         ProfileContent(
             uiState = ProfileUiState(
-                name = "Atifa Fiorenza",
-                email = "atifafiorenza24@gmail.com",
-                imageUrl = "",
+                profile = UserUiModel(
+                    id="",
+                    name = "Atifa Fiorenza",
+                    email = "atifafiorenza24@gmail.com",
+                    profileImage = "",
+                    phoneNumber = "+6287878601919",
+                    points = "20000",
+                    membershipTier = "Gold Member",
+                    categoryIds = emptyList()
+                ),
                 isDarkMode = true
             ),
             onShowLogoutSheet = {},
@@ -678,7 +685,45 @@ fun ProfileDarkPreview() {
             onNavigateToFavorite = {},
             onNavigateToCollection = {},
             onNavigateToEditProfile = {},
-            onNavigateToTerm = {}
+            onNavigateToTerm = {},
+            onNavigateToSubscriptions = {},
+            onShowCancelSubscribeSheet = {}
+        )
+    }
+}
+
+//@Preview(showBackground = true, name = "Dark Mode")
+@Composable
+fun ProfileDarkPreview() {
+    val snackHostState = remember { SnackbarHostState() }
+    TasstyTheme (darkTheme = true){
+        ProfileContent(
+            uiState = ProfileUiState(
+                profile = UserUiModel(
+                    id="",
+                    name = "Atifa Fiorenza",
+                    email = "atifafiorenza24@gmail.com",
+                    profileImage = "",
+                    phoneNumber = "+6287878601919",
+                    points = "20000",
+                    membershipTier = "Gold Member",
+                    categoryIds = emptyList()
+                ),
+                isDarkMode = true
+            ),
+            onShowLogoutSheet = {},
+            onDarkMode = {},
+            snackHostState = snackHostState,
+            onNavigateToCard = {},
+            onNavigateToOrder = {},
+            onNavigateToVoucher = {},
+            onNavigateToAddress = {},
+            onNavigateToFavorite = {},
+            onNavigateToCollection = {},
+            onNavigateToEditProfile = {},
+            onNavigateToTerm = {},
+            onNavigateToSubscriptions = {},
+            onShowCancelSubscribeSheet = {}
         )
     }
 }

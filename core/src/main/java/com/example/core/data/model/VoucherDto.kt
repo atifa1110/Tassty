@@ -11,16 +11,10 @@ data class VoucherDto(
     val title: String,
     @SerializedName("description")
     val description: String,
-    @SerializedName("type")
-    val type: String,
     @SerializedName("discount_type")
     val discountType: String,
-    @SerializedName("scope")
-    val scope: String,
     @SerializedName("discount_value")
     val discountValue: Int,
-    @SerializedName("max_discount")
-    val maxDiscount: Int,
     @SerializedName("min_order_value")
     val minOrderValue: Int,
     @SerializedName("min_order_label")
@@ -29,8 +23,9 @@ data class VoucherDto(
     val startDate: String? = null,
     @SerializedName("expiry_date")
     val expiryDate: String? = null,
-    @SerializedName("status")
     val status: String
 )
+
+
 
 

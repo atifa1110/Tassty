@@ -1,10 +1,12 @@
 package com.example.tassty.screen.cart
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.data.source.remote.network.Resource
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.domain.usecase.CreateOrderUseCase
+import com.example.core.domain.usecase.GetCalculatePriceCartUseCase
 import com.example.core.domain.usecase.GetCartsUseCase
 import com.example.core.domain.usecase.GetUserAddressUseCase
 import com.example.core.domain.usecase.GetUserAvailableVoucherUseCase
@@ -20,17 +22,20 @@ import com.example.core.ui.model.CartItemUiModel
 import com.example.core.ui.model.UserAddressUiModel
 import com.example.core.ui.model.VoucherUiModel
 import com.example.core.utils.toImmutableListState
-import com.example.tassty.CartSummary
-import com.example.tassty.calculateCartSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -49,7 +54,8 @@ class CartViewModel @Inject  constructor(
     private val updateCartQuantityUseCase: UpdateCartQuantityUseCase,
     private val createOrderUseCase: CreateOrderUseCase,
     private val updateCartHiddenUseCase: UpdateCartHiddenUseCase,
-    private val updateCartNotesUseCase: UpdateCartNotesUseCase
+    private val updateCartNotesUseCase: UpdateCartNotesUseCase,
+    private val getCalculatePriceCartUseCase: GetCalculatePriceCartUseCase
 ): ViewModel(){
 
     private val _internalState = MutableStateFlow(CartInternalState())
@@ -87,28 +93,59 @@ class CartViewModel @Inject  constructor(
         addressRes.data?.find { it.id == selectedId }
     }
 
-    private val summaryInputFlow = selectedMenusFlow.map { menus ->
-            menus.filter { it.isSelected }
-        }
-        .distinctUntilChanged { old, new ->
-            old.map { it.cartId to it.quantity } == new.map { it.cartId to it.quantity }
-        }
+    // 1. Filter menu yang dicentang dan pantau perubahannya
+    private val selectedMenus = selectedMenusFlow.map { menus ->
+        menus.filter { it.isSelected }
+    }.distinctUntilChanged { old, new ->
+        old.map { it.cartId to it.quantity } == new.map { it.cartId to it.quantity }
+    }
 
-    private val summaryFlow = combine(
-        summaryInputFlow,
-        cartFlow.map { it.restaurant.deliveryCost }.distinctUntilChanged(),
-        selectedVoucherFlow
-    ) { selectedMenus, deliveryCost, selectedVoucher ->
-        calculateCartSummary(
-            selectedMenus = selectedMenus,
-            deliveryCost = deliveryCost,
-            voucher = selectedVoucher
+    // 2. Gabungkan semua "pemicu" perubahan (Menu, Alamat, Voucher, Restoran)
+    private val calculationTriggerFlow = combine(
+        selectedMenus,
+        selectedAddressFlow,
+        selectedVoucherFlow,
+        cartFlow.map { it.restaurant.id }.distinctUntilChanged()
+    ) { selectedMenus, address, voucher, restaurantId ->
+        Log.d("CartViewModel","SelectedMenus: $selectedMenus, Address: ${address?.id}")
+        // Validasi sederhana: kalau belum ada menu yang dicentang atau alamat belum dipilih
+        if (selectedMenus.isEmpty() || address == null) {
+            null
+        } else {
+            // Langsung map datanya di sini
+            Triple(
+                restaurantId,
+                address.id,
+                voucher?.id
+            ) to selectedMenus.map { it.toRequest() }
+        }
+    }.distinctUntilChanged()
+
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    val calculatedPriceState = calculationTriggerFlow
+        .debounce(400L)
+        .flatMapLatest { pair ->
+            if (pair == null) {
+                flowOf(null)
+            } else {
+                val (meta, items) = pair
+                val (restaurantId, addressId, voucherId) = meta
+
+                // Tembak Use Case ke server di sini!
+                getCalculatePriceCartUseCase(
+                    restaurantId = restaurantId,
+                    voucherId = voucherId,
+                    addressId = addressId,
+                    items = items
+                ).map { response ->
+                    (response as? TasstyResponse.Success)?.data
+                }
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = CartSummary()
-    )
 
     private val uiFlagsFlow = _internalState
         .map {
@@ -137,17 +174,13 @@ class CartViewModel @Inject  constructor(
     val uiState: StateFlow<CartUiState> = combine(
             cartFlow,
             selectionFlow,
-            summaryFlow,
-            uiFlagsFlow
-        ) { carts, selection, summary, internal ->
+            uiFlagsFlow,
+        calculatedPriceState
+        ) { carts, selection, internal, calculatePrice ->
             val (menus, selectedVoucher, selectedAddress) = selection
 
             CartUiState(
                 carts = carts.copy(menus = menus),
-                subtotal = summary.subtotal,
-                deliveryFee = summary.deliveryFee,
-                voucherDiscount = summary.discount,
-                totalOrder = summary.totalOrder,
                 isSelectAll = menus.isNotEmpty() && menus.all { it.isSelected },
                 selectedAddress = selectedAddress,
                 selectedVoucher = selectedVoucher,
@@ -158,9 +191,12 @@ class CartViewModel @Inject  constructor(
                 isDeleteAllSheetVisible = internal.isDeleteAllSheetVisible,
                 selectedCart = internal.selectedCart,
                 isNoteSheetVisible = internal.isNoteSheetVisible,
+                calculate = calculatePrice,
                 note = internal.note,
                 isLoading = internal.isLoading,
-                isCheckoutButtonEnabled = summary.subtotal > 0 && selectedAddress != null
+                isCheckoutButtonEnabled = calculatePrice != null &&
+                        calculatePrice.finalAmount > 0 &&
+                        selectedAddress != null
             )
         }.stateIn(
             viewModelScope,
@@ -370,7 +406,7 @@ class CartViewModel @Inject  constructor(
             val selectedAddress = selectedAddressFlow.first()
             val selectedVoucher = selectedVoucherFlow.first()
             val cart = cartFlow.first()
-            val summary = summaryFlow.first()
+            val totalOrder = uiState.value.calculate?.finalAmount?:0
 
             if (selectedMenus.isEmpty()) {
                 _uiEffect.send(CartUiEffect.ShowError("Please select the menu first"))
@@ -386,7 +422,7 @@ class CartViewModel @Inject  constructor(
                 restaurantId = cart.restaurant.id,
                 voucherId = selectedVoucher?.id ?:"",
                 addressId = selectedAddress.id,
-                totalOrder = summary.totalOrder,
+                totalOrder = totalOrder,
                 items = selectedMenus.map { it.toRequest() }
             ).collect { result->
                 when(result){
@@ -409,7 +445,7 @@ class CartViewModel @Inject  constructor(
                             )
                         }
                         _uiEffect.send(CartUiEffect.CheckoutSuccess(id = result.data.toString(),
-                            total = summary.totalOrder.toCleanRupiahFormat())
+                            total = totalOrder.toCleanRupiahFormat())
                         )
                     }
                 }
@@ -428,7 +464,6 @@ class CartViewModel @Inject  constructor(
             )
         }
     }
-
 
     private fun handleClickEditNote(cartId: String) = viewModelScope.launch {
         val currentCart = cartFlow.first()

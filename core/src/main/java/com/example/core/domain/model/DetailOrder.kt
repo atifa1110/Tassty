@@ -1,6 +1,7 @@
 package com.example.core.domain.model
 
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
+
 
 data class DetailOrder(
     val id: String,
@@ -17,6 +18,7 @@ data class DetailOrder(
     val driver: Driver,
     val chatChannelId: String,
     val restaurantReviewId: String,
+    val driverReviewId: String,
     val restaurant: Restaurant,
     val userAddress: UserAddress,
     val orderItems: List<OrderItem>,

@@ -7,10 +7,12 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlin.collections.listOf
 
 data class RatingUiState(
-    val headerName: String = "",
+    val restaurantName: String = "",
     val orderId: String = "",
     val orderNumber: String = "",
-    val orderItemId: String = "",
+    val restaurantId: String = "",
+    val driverId: String = "",
+    val menuId: String = "",
     val createdAt: String = "",
     val name: String = "",
     val imageUrl: String = "",
@@ -26,5 +28,5 @@ data class RatingUiState(
 
 sealed interface RatingEvent {
     data class ShowMessage(val message: String) : RatingEvent
-    data object NavigateBack : RatingEvent
+    data class NavigateBack(val message: String, val type: RatingType, val menuId: String) : RatingEvent
 }

@@ -5,7 +5,6 @@ import com.example.core.domain.model.Order
 import com.example.core.domain.model.OrderItem
 import com.example.core.domain.utils.toCleanRupiahFormat
 import com.example.core.ui.model.OrderItemUiModel
-import com.example.core.ui.model.OrderStatus
 import com.example.core.ui.model.OrderUiModel
 import java.util.Locale
 
@@ -37,6 +36,7 @@ fun OrderItem.toUiModel(): OrderItemUiModel{
         quantity= "x${this.quantity}",
         menuName = this.menuName,
         imageUrl = this.imageUrl,
-        notesSummary = combinedSummary.ifBlank { "Notes: -" }
+        notesSummary = combinedSummary.ifBlank { "Notes: -" },
+        isReviewed = false
     )
 }

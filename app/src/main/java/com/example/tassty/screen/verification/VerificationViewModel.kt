@@ -72,7 +72,7 @@ class VerificationViewModel @Inject constructor(
         _internalState,
         _timerSeconds
     ) { auth, state, timer ->
-        val currentEmail = auth.email ?: ""
+        val currentEmail = auth.user.email ?: ""
 
         VerificationUiState(
             otp = state.otp,
@@ -111,7 +111,7 @@ class VerificationViewModel @Inject constructor(
     }
 
     fun onErrorDismiss(){
-        _internalState.update { it.copy(isError = false, errorMessage = "") }
+        _internalState.update { it.copy(isError = false, errorMessage = "", otp = "") }
     }
 
     fun onVerificationCode() {

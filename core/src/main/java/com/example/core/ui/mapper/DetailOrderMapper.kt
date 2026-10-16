@@ -29,10 +29,11 @@ fun DetailOrder.toUiModel(): DetailOrderUiModel {
         driver = this.driver.toUiModel(),
         chatChannelId = this.chatChannelId,
         restaurantReviewId = this.restaurantReviewId,
+        driverReviewId = this.driverReviewId,
         restaurant = this.restaurant.toUiModel(),
         userAddress = this.userAddress.toUiModel(),
         orderItems = this.orderItems.map { it.toUiModel() },
         queueNumber = String.format(Locale.US,"#%03d", this.queueNumber),
-        cardPayment = this.cardPayment.toUiModel(false)
+        cardPayment = this.cardPayment.toUiModel()
     )
 }

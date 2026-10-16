@@ -63,63 +63,63 @@ data class CartSummary(
     val totalOrder: Int = 0
 )
 
-fun calculateCartSummary(
-    selectedMenus: List<CartItemUiModel>,
-    deliveryCost: Int,
-    voucher: VoucherUiModel?
-): CartSummary {
-    val subtotal = selectedMenus.sumOf { it.price * it.quantity }
-    val deliveryFee = if (subtotal > 0) deliveryCost else 0
-    val voucherResult = calculateVoucherResult(
-        subtotal = subtotal,
-        deliveryFee = deliveryFee,
-        voucher = voucher
-    )
+//fun calculateCartSummary(
+//    selectedMenus: List<CartItemUiModel>,
+//    deliveryCost: Int,
+//    voucher: VoucherUiModel?
+//): CartSummary {
+//    val subtotal = selectedMenus.sumOf { it.price * it.quantity }
+//    val deliveryFee = if (subtotal > 0) deliveryCost else 0
+//    val voucherResult = calculateVoucherResult(
+//        subtotal = subtotal,
+//        deliveryFee = deliveryFee,
+//        voucher = voucher
+//    )
+//
+//    val totalDiscount = voucherResult.discountAmount + voucherResult.shippingDiscount
+//    val totalOrder = subtotal + (deliveryFee - voucherResult.shippingDiscount) - voucherResult.discountAmount
+//
+//    return CartSummary(
+//        subtotal = subtotal,
+//        deliveryFee = deliveryFee,
+//        discount = totalDiscount,
+//        totalOrder = totalOrder
+//    )
+//}
 
-    val totalDiscount = voucherResult.discountAmount + voucherResult.shippingDiscount
-    val totalOrder = subtotal + (deliveryFee - voucherResult.shippingDiscount) - voucherResult.discountAmount
+//private fun calculateDiscountAmount(subtotal: Int, voucher: VoucherUiModel): Int {
+//    if (subtotal < voucher.minOrderValue) return 0
+//    val rawDiscount = when (voucher.discountType) {
+//        DiscountType.PERCENTAGE -> (subtotal * (voucher.discountValue / 100.0)).toInt()
+//        DiscountType.FIXED -> voucher.discountValue
+//    }
+//    return minOf(rawDiscount, voucher.maxDiscount)
+//}
 
-    return CartSummary(
-        subtotal = subtotal,
-        deliveryFee = deliveryFee,
-        discount = totalDiscount,
-        totalOrder = totalOrder
-    )
-}
-
-private fun calculateDiscountAmount(subtotal: Int, voucher: VoucherUiModel): Int {
-    if (subtotal < voucher.minOrderValue) return 0
-    val rawDiscount = when (voucher.discountType) {
-        DiscountType.PERCENTAGE -> (subtotal * (voucher.discountValue / 100.0)).toInt()
-        DiscountType.FIXED -> voucher.discountValue
-    }
-    return minOf(rawDiscount, voucher.maxDiscount)
-}
-
-private fun calculateVoucherResult(
-    subtotal: Int,
-    deliveryFee: Int,
-    voucher: VoucherUiModel?
-): VoucherResult {
-    voucher ?: return VoucherResult()
-    return when (voucher.type) {
-        VoucherType.DISCOUNT -> {
-            VoucherResult(
-                discountAmount = calculateDiscountAmount(subtotal, voucher)
-            )
-        }
-        VoucherType.SHIPPING -> {
-            VoucherResult(
-                shippingDiscount = calculateDiscountAmount(deliveryFee, voucher)
-            )
-        }
-        VoucherType.CASHBACK -> {
-            VoucherResult(
-                cashbackAmount = calculateDiscountAmount(subtotal, voucher)
-            )
-        }
-    }
-}
+//private fun calculateVoucherResult(
+//    subtotal: Int,
+//    deliveryFee: Int,
+//    voucher: VoucherUiModel?
+//): VoucherResult {
+//    voucher ?: return VoucherResult()
+//    return when (voucher.type) {
+//        VoucherType.DISCOUNT -> {
+//            VoucherResult(
+//                discountAmount = calculateDiscountAmount(subtotal, voucher)
+//            )
+//        }
+//        VoucherType.SHIPPING -> {
+//            VoucherResult(
+//                shippingDiscount = calculateDiscountAmount(deliveryFee, voucher)
+//            )
+//        }
+//        VoucherType.CASHBACK -> {
+//            VoucherResult(
+//                cashbackAmount = calculateDiscountAmount(subtotal, voucher)
+//            )
+//        }
+//    }
+//}
 
 fun getStaticMapUrl(
     centerLat: Double,
@@ -229,7 +229,7 @@ enum class ChatTab(val title: String) {
     NOTIFICATION("Notification")
 }
 
-private fun getGreetingMessage(): String {
+fun getGreetingMessage(): String {
     val hour = LocalTime.now().hour
     return when (hour) {
         in 0..11 -> "Good Morning! 👋"

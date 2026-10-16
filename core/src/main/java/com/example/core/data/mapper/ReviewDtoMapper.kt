@@ -8,6 +8,7 @@ import com.example.core.domain.model.RatingSummary
 import com.example.core.domain.model.RestaurantReview
 import com.example.core.domain.model.Review
 import com.example.core.domain.model.StarDistribution
+import com.example.core.utils.DateFormatter
 import org.threeten.bp.LocalDate
 
 fun ReviewDto.toDomain() = Review(
@@ -16,7 +17,7 @@ fun ReviewDto.toDomain() = Review(
     profileImage = this.profileImage?:"Guest",
     rating = this.rating,
     comment = this.comment,
-    date = this.createdAt.substring(0, 10).let { LocalDate.parse(it) },
+    date = DateFormatter.utcToLocalDateTime(this.createdAt),
     orderItems = this.orderItems
 )
 

@@ -1,5 +1,6 @@
 package com.example.tassty.screen.rating
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -49,28 +52,31 @@ import com.example.tassty.component.LoadingOverlay
 import com.example.tassty.ui.theme.Blue500
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.LocalCustomTypography
-import com.example.tassty.ui.theme.Neutral10
-import com.example.tassty.ui.theme.Neutral100
 import com.example.tassty.ui.theme.Neutral30
 import com.example.tassty.ui.theme.Neutral40
-import com.example.tassty.ui.theme.Neutral70
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.TasstyTheme
 
 @Composable
 fun RatingScreen(
     onNavigateBack:() -> Unit,
+    onReviewSuccess: (String, RatingType, String) -> Unit,
     viewModel: RatingViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.uiEffect.collect { event ->
             when(event){
                 is RatingEvent.NavigateBack -> {
+                    onReviewSuccess(event.message,event.type,event.menuId)
                     onNavigateBack()
                 }
-                is RatingEvent.ShowMessage ->{}
+                is RatingEvent.ShowMessage -> {
+                    Toast.makeText(context,event.message,
+                        Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -101,6 +107,7 @@ fun RatingContent(
     onSubmitRating:() -> Unit
 ) {
     Scaffold (
+        modifier = Modifier.imePadding(),
         containerColor = LocalCustomColors.current.background,
         topBar = {
             BackTopAppBar(onBackClick = onNavigateBack)
@@ -136,10 +143,10 @@ fun RatingContent(
                 .fillMaxSize()
                 .verticalScroll(
                     rememberScrollState()
-                )
+                ).padding(bottom = 48.dp)
         ) {
             HeaderRating(
-                title = uiState.headerName,
+                title = uiState.restaurantName,
                 orderNumber = uiState.orderNumber,
                 createdAt = uiState.createdAt
             )
@@ -344,52 +351,56 @@ fun BasicRatingBar(
     }
 }
 
-//@Preview(showBackground = true, name = "Light Mode")
-//@Composable
-//fun RatingLightPreview() {
-//    TasstyTheme {
-//        RatingContent(
-//            uiState = RatingUiState(
-//                headerName = "Indah Cafe",
-//                name = "Fresh Salad",
-//                type = RatingType.DRIVER,
-//                rating = 4,
-//                selectedTags = setOf("Taste", "Portion", "Freshness"),
-//                orderNumber = "T-543534534534",
-//                orderItemId = "",
-//                createdAt = "Today, 09:35 AM",
-//                isButtonEnabled = false
-//            ),
-//            onNavigateBack = {},
-//            onRatingChanged = {},
-//            onSelectedChanged = {},
-//            onFeedbackChanged = {},
-//            onSubmitRating = {}
-//        )
-//    }
-//}
-//
-//@Preview(showBackground = true, name = "Dark Mode")
-//@Composable
-//fun RatingDarkPreview() {
-//    TasstyTheme(darkTheme = true) {
-//        RatingContent(
-//            uiState = RatingUiState(
-//                headerName = "Indah Cafe",
-//                name = "Fresh Salad",
-//                type = RatingType.DRIVER,
-//                rating = 4,
-//                selectedTags = setOf("Taste", "Portion", "Freshness"),
-//                orderNumber = "T-543534534534",
-//                orderItemId = "",
-//                createdAt = "Today, 09:35 AM",
-//                isButtonEnabled = false
-//            ),
-//            onNavigateBack = {},
-//            onRatingChanged = {},
-//            onSelectedChanged = {},
-//            onFeedbackChanged = {},
-//            onSubmitRating = {}
-//        )
-//    }
-//}
+@Preview(showBackground = true, name = "Light Mode")
+@Composable
+fun RatingLightPreview() {
+    TasstyTheme {
+        RatingContent(
+            uiState = RatingUiState(
+                restaurantName = "Indah Cafe",
+                name = "Lucas Nathan",
+                type = RatingType.DRIVER,
+                rating = 4,
+                selectedTags = setOf("Taste", "Portion", "Freshness"),
+                orderNumber = "T-543534534534",
+                menuId = "",
+                restaurantId = "",
+                driverId = "",
+                createdAt = "Today, 09:35 AM",
+                isButtonEnabled = false
+            ),
+            onNavigateBack = {},
+            onRatingChanged = {},
+            onSelectedChanged = {},
+            onFeedbackChanged = {},
+            onSubmitRating = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Dark Mode")
+@Composable
+fun RatingDarkPreview() {
+    TasstyTheme() {
+        RatingContent(
+            uiState = RatingUiState(
+                restaurantName = "Indah Cafe",
+                name = "Fresh Salad",
+                type = RatingType.RESTAURANT,
+                rating = 4,
+                selectedTags = setOf("Taste", "Portion", "Freshness"),
+                orderNumber = "T-543534534534",
+                menuId = "",
+                restaurantId = "",
+                driverId = "",
+                createdAt = "Today, 09:35 AM",
+                isButtonEnabled = false
+            ),
+            onNavigateBack = {},
+            onRatingChanged = {},
+            onSelectedChanged = {},
+            onFeedbackChanged = {},
+            onSubmitRating = {}
+        )
+    }
+}

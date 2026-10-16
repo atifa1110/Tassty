@@ -1,7 +1,7 @@
 package com.example.core.domain.model
 
 import com.example.core.ui.model.OrderStatus
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 
 data class Order(

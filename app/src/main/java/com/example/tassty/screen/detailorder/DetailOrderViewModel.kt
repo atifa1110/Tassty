@@ -1,8 +1,10 @@
 package com.example.tassty.screen.detailorder
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.data.source.remote.network.Resource
 import com.example.core.domain.usecase.GetDetailOrderUseCase
 import com.example.core.utils.mapToResource
 import com.example.core.ui.mapper.toUiModel
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -38,8 +41,22 @@ class DetailOrderViewModel @Inject constructor(
         getDetailOrderUseCase(orderId),
         _internalState
     ) { resource, internal ->
+
+        val orderModel = resource.mapToResource { it.toUiModel() }
+        val isDriverDone = internal.markDriverAsReviewed || orderModel.data?.driverReviewId?.isNotEmpty() == true
+        val isRestaurantDone = internal.markRestaurantAsReviewed || orderModel.data?.restaurantReviewId?.isNotEmpty() == true
+
+        val updatedItems = orderModel.data?.orderItems?.map { item ->
+            val isThisMenuReviewed = internal.reviewedMenuIds.contains(item.id) || item.menuReviewId.isNotEmpty()
+            Log.d("OrderDetailViewModel", item.id)
+            item.copy(isReviewed = isThisMenuReviewed)
+        }
+
+
         DetailOrderUiState(
-            detail = resource.mapToResource { it.toUiModel() }
+            detail = resource.mapToResource { it.toUiModel().copy(orderItems = updatedItems ?: emptyList()) },
+            markDriverAsReviewed = isDriverDone,
+            markRestaurantAsReviewed = isRestaurantDone
         )
     }.stateIn(
         scope = viewModelScope,
@@ -56,7 +73,9 @@ class DetailOrderViewModel @Inject constructor(
             menuId = orderItem.id,
             imageUrl = orderItem.imageUrl,
             name = orderItem.menuName,
-            ratingType = RatingType.MENU
+            ratingType = RatingType.MENU,
+            restaurantId = "",
+            driverId = ""
         )
         _uiEffect.send(DetailOrderEvent.NavigateToRating(data))
     }
@@ -67,11 +86,46 @@ class DetailOrderViewModel @Inject constructor(
             orderId = state.id,
             orderNumber = state.orderNumber,
             createdAt = state.createdAt,
-            menuId = state.restaurant.id,
+            menuId = "",
             imageUrl = state.restaurant.imageUrl,
             name = state.restaurant.name,
-            ratingType = RatingType.RESTAURANT
+            ratingType = RatingType.RESTAURANT,
+            restaurantId = state.restaurant.id,
+            driverId = ""
         )
         _uiEffect.send(DetailOrderEvent.NavigateToRating(data))
+    }
+
+    fun onRatingDriverClick() = viewModelScope.launch {
+        val state = uiState.value.detail.data?: return@launch
+        val data = RatingNavArg(
+            orderId = state.id,
+            orderNumber = state.orderNumber,
+            createdAt = state.createdAt,
+            menuId = "",
+            imageUrl = state.driver.profileImage,
+            name = state.restaurant.name,
+            ratingType = RatingType.DRIVER,
+            restaurantId = "",
+            driverId = state.driver.id
+        )
+        _uiEffect.send(DetailOrderEvent.NavigateToRating(data))
+    }
+
+    fun markDriverAsReviewed() {
+       _internalState.update { it.copy(markDriverAsReviewed = true) }
+    }
+
+    fun markRestaurantAsReviewed() {
+        _internalState.update { it.copy(markRestaurantAsReviewed = true) }
+    }
+
+    fun markMenuAsReviewed(menuId: String) {
+        Log.d("OrderDetailViewModel", menuId)
+        _internalState.update { currentState ->
+            currentState.copy(
+                reviewedMenuIds = currentState.reviewedMenuIds + menuId
+            )
+        }
     }
 }

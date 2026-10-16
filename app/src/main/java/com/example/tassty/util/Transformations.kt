@@ -70,13 +70,12 @@ object Transformations {
 
     class PhoneNumberTransformation : VisualTransformation {
         override fun filter(text: AnnotatedString): TransformedText {
-            // Misal kita batasi maksimal 13 angka (standar HP Indonesia)
-            val trimmed = if (text.text.length >= 13) text.text.substring(0..12) else text.text
+            // Batasi maksimal 13 angka
+            val trimmed = if (text.text.length > 13) text.text.substring(0, 13) else text.text
 
             var out = ""
             for (i in trimmed.indices) {
                 out += trimmed[i]
-                // Tambah "-" setelah digit ke-4 dan ke-8
                 if (i == 3 || i == 7) {
                     if (i != trimmed.lastIndex) out += "-"
                 }
@@ -84,19 +83,23 @@ object Transformations {
 
             val offsetMapping = object : OffsetMapping {
                 override fun originalToTransformed(offset: Int): Int {
+                    // Cegah offset melebihi panjang trimmed untuk menghindari crash
+                    val cappedOffset = offset.coerceIn(0, trimmed.length)
                     return when {
-                        offset <= 4 -> offset
-                        offset <= 8 -> offset + 1
-                        else -> offset + 2
-                    }
+                        cappedOffset <= 4 -> cappedOffset
+                        cappedOffset <= 8 -> cappedOffset + 1
+                        else -> cappedOffset + 2
+                    }.coerceAtMost(out.length)
                 }
 
                 override fun transformedToOriginal(offset: Int): Int {
+                    // Cegah offset melebihi panjang out
+                    val cappedOffset = offset.coerceIn(0, out.length)
                     return when {
-                        offset <= 4 -> offset
-                        offset <= 9 -> offset - 1 // offset 9 adalah posisi setelah dash pertama
-                        else -> offset - 2
-                    }
+                        cappedOffset <= 4 -> cappedOffset
+                        cappedOffset <= 9 -> cappedOffset - 1
+                        else -> cappedOffset - 2
+                    }.coerceAtMost(trimmed.length)
                 }
             }
 
@@ -104,3 +107,4 @@ object Transformations {
         }
     }
 }
+

@@ -4,16 +4,17 @@ import com.example.core.data.source.remote.network.Resource
 import com.example.core.ui.model.UserUiModel
 
 data class ProfileUiState(
-    val name: String = "",
-    val imageUrl: String = "",
-    val email: String = "",
+    val profile : UserUiModel = UserUiModel("","","","","","", "",emptyList()),
     val isDarkMode: Boolean = false,
     val isLogoutSheetVisible: Boolean = false,
-    val isLoading : Boolean = false
+    val isCancelSubscribeSheetVisible: Boolean = false,
+    val isLoading : Boolean = false,
+    val endDate: String = ""
 )
 
 data class ProfileInternalState(
     val isLogoutSheetVisible: Boolean = false,
+    val isCancelSubscribeSheetVisible: Boolean = false,
     val isLoading : Boolean = false
 )
 

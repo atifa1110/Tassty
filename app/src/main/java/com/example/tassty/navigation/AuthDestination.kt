@@ -153,6 +153,7 @@ fun NavGraphBuilder.authGraph(
             )
         ) {
             VerificationRoute(
+                onNavigateBack = onNavigateBack,
                 onNavigateToSetUp = onNavigateToSetUpCuisine,
                 onNavigateToNewPassword = onNavigateToNewPassword
             )

@@ -13,17 +13,20 @@ import com.example.core.utils.toListState
 import com.example.core.ui.mapper.toDomain
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.MenuUiModel
+import com.example.core.utils.mapToResource
 import com.example.core.utils.toImmutableListState
 import com.example.tassty.navigation.BestSellerDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -56,9 +59,24 @@ class BestSellerViewModel @Inject constructor(
         collections.map { it.copy(isSelected = selectedIds.contains(it.id)) }.toImmutableList()
     }.flowOn(Dispatchers.Default)
 
-    private val menusFlow = getDetailBestSellerMenuUseCase(id).map { menus->
-        menus.toImmutableListState { it.toUiModel() }
-    }.flowOn(Dispatchers.Default)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val menusFlow = _internalState
+        .map { it.query }
+        .distinctUntilChanged()
+        .flatMapLatest { query ->
+            getDetailBestSellerMenuUseCase(id)
+                .map { response ->
+                    response.mapToResource { menus ->
+                        val uiModels = menus.map { it.toUiModel() }
+                        val filtered = if (query.isBlank()) {
+                            uiModels
+                        } else {
+                            uiModels.filter { it.name.contains(query, ignoreCase = true) }
+                        }
+                        filtered.toImmutableList()
+                    }
+                }
+        }.flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<BestSellerUiState> = combine(
         menusFlow,
@@ -67,6 +85,7 @@ class BestSellerViewModel @Inject constructor(
         collectionsFlow
     ) { menuList, cart, internal, collections ->
         BestSellerUiState(
+            query = internal.query,
             menus = menuList,
             totalItems = cart.totalQuantity,
             totalPrice = cart.totalPrice,
@@ -127,6 +146,10 @@ class BestSellerViewModel @Inject constructor(
                 _uiEffect.send(BestSellerUiEffect.ShowMessage(e.message?:""))
             }
         }
+    }
+
+    fun onQueryChanged(query: String) {
+        _internalState.update { it.copy(query = query) }
     }
 
     fun onShowAddCollectionSheet(){

@@ -19,6 +19,7 @@ fun DetailOrderDto.toDomain(): DetailOrder {
         driver = this.driver.toDomain(),
         chatChannelId = this.chatChannelId?:"",
         restaurantReviewId = this.restaurantReviewId?:"",
+        driverReviewId = this.driverReviewId?:"",
         restaurant = this.restaurant.toDomain(),
         userAddress = this.userAddress.toDomain(),
         orderItems = this.orderItems.map { it.toDomain() },

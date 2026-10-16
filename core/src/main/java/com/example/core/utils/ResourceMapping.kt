@@ -37,3 +37,12 @@ fun <T, R> TasstyResponse<List<T>>.toListState(
     mapToResource { list ->
         list.map(mapper)
     }
+
+// Di package com.example.core.utils
+
+fun <T, R> TasstyResponse<List<T>>.toImmutableListState(
+    mapper: (index: Int, T) -> R
+): Resource<ImmutableList<R>> =
+    mapToResource { list ->
+        list.mapIndexed(mapper).toImmutableList()
+    }

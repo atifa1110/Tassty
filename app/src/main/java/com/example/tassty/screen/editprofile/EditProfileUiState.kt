@@ -3,15 +3,16 @@ package com.example.tassty.screen.editprofile
 import android.net.Uri
 import com.example.core.data.source.remote.network.Resource
 import com.example.core.ui.model.UserUiModel
+import kotlinx.serialization.StringFormat
 
 data class EditProfileUiState(
-    val profile: Resource<UserUiModel> = Resource(),
     val email: String = "",
     val phone: String = "",
     val name: String = "",
     val profileImage: String = "",
     val selectedLocalUri : Uri? = null,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 data class EditProfileInternalState(

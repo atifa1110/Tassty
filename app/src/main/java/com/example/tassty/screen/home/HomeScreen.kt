@@ -1,5 +1,6 @@
 package com.example.tassty.screen.home
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -12,12 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,6 +40,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -66,21 +70,26 @@ import com.example.core.ui.model.RestaurantUiModel
 import com.example.core.ui.model.VoucherUiModel
 import com.example.tassty.component.ErrorListState
 import kotlin.collections.orEmpty
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.core.data.source.remote.network.Resource
 import com.example.core.ui.model.CategoryUiModel
 import com.example.tassty.component.CollectionAddContent
 import com.example.tassty.component.CollectionContent
 import com.example.tassty.component.CustomBottomSheet
 import com.example.tassty.component.ErrorScreen
+import com.example.tassty.component.FoodLargeGridCard
+import com.example.tassty.component.HeaderListBlackTitle
 import com.example.tassty.component.HomeProfile
+import com.example.tassty.component.LoadingRowState
 import com.example.tassty.component.NearbyMapBox
 import com.example.tassty.component.SearchBar
 import com.example.tassty.component.ShimmerFoodGridCard
@@ -89,7 +98,9 @@ import com.example.tassty.component.ShimmerHorizontalTitleButtonSection
 import com.example.tassty.component.ShimmerRestaurantGridCard
 import com.example.tassty.component.ShimmerVoucherLargeCard
 import com.example.tassty.component.SpecialCardOffer
+import com.example.tassty.component.TextButton
 import com.example.tassty.component.shimmerLoadingAnimation
+import com.example.tassty.getGreetingMessage
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.TasstyTheme
@@ -97,6 +108,7 @@ import com.example.tassty.util.MenuPreviewData
 import com.example.tassty.util.RestaurantPreviewData
 import com.example.tassty.util.VoucherData
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.flowOf
 
 @Composable
 fun HomeScreen(
@@ -104,12 +116,14 @@ fun HomeScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToCategory:(String,String, String) -> Unit,
     onNavigateToRecommended:() -> Unit,
+    onNavigateToRecommendedMenu:() -> Unit,
     onNavigateToNearbyRestaurant:() -> Unit,
     onNavigateToDetailMenu:(String) -> Unit,
     onNavigateToVoucher: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val suggestedMenus = viewModel.suggestedMenus.collectAsLazyPagingItems()
     val snackHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -128,15 +142,18 @@ fun HomeScreen(
     HomeContent(
         snackHostState = snackHostState,
         uiState = uiState,
+        suggestedMenus = suggestedMenus,
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToDetail = onNavigateToDetailRest,
         onNavigateToCategory = onNavigateToCategory,
         onNavigateToRecommended = onNavigateToRecommended,
+        onNavigateToRecommendedMenu = onNavigateToRecommendedMenu,
         onNavigateToVoucher = onNavigateToVoucher,
         onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant,
         onCartClick =  onNavigateToDetailMenu,
         onFavoriteClick = { viewModel.onEvent(HomeEvent.OnFavoriteClick(it)) },
-        onRefresh = viewModel::onPullToRefresh
+        onRefresh =  {viewModel.onEvent(HomeEvent.OnRefreshToken) },
+        onPullToRefresh =  {viewModel.onEvent(HomeEvent.OnPullToRefresh) },
     )
 
     CustomBottomSheet(
@@ -167,23 +184,26 @@ fun HomeScreen(
     }
 }
 
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeContent(
     snackHostState : SnackbarHostState,
     uiState: HomeUiState,
+    suggestedMenus: LazyPagingItems<MenuUiModel>,
     onRefresh: () -> Unit,
+    onPullToRefresh : () -> Unit,
     onNavigateToDetail: (String) -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToCategory:(String,String, String) -> Unit,
     onNavigateToRecommended:() -> Unit,
+    onNavigateToRecommendedMenu:() -> Unit,
     onNavigateToNearbyRestaurant:() -> Unit,
     onNavigateToVoucher:() -> Unit,
     onFavoriteClick: (MenuUiModel) -> Unit,
-    onCartClick: (String) -> Unit,
+    onCartClick: (String) -> Unit
 ) {
     val refreshState = rememberPullToRefreshState()
-
     val scrollState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
@@ -201,76 +221,82 @@ fun HomeContent(
     Scaffold(
         containerColor = LocalCustomColors.current.background,
         snackbarHost = { SnackbarHost(snackHostState) },
-    ) { padding ->
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()){
             val screenHeight = maxHeight
-
-            if(uiState.allCategories.errorMessage!=null){
-                Box(modifier = Modifier.fillMaxSize().matchParentSize(),
+            if (uiState.allCategories.errorMessage != null) {
+                Box(
+                    modifier = Modifier.fillMaxSize().matchParentSize(),
                     contentAlignment = Alignment.Center
-                ){
+                ) {
                     ErrorScreen(onClick = onRefresh)
                 }
-            }else {
-                LazyColumn(
-                    state = scrollState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pullToRefresh(
-                            state = refreshState,
-                            isRefreshing = uiState.isRefreshing,
-                            onRefresh = onRefresh
-                        ),
-                    contentPadding = PaddingValues(bottom = 32.dp)
+            } else {
+                PullToRefreshBox(
+                    state = refreshState,
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = onPullToRefresh,
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    item(key = "header_section") {
-                        HeaderSection(
-                            fixedHeight = screenHeight,
-                            userName = uiState.userName,
-                            onClick = onNavigateToSearch
+                    LazyColumn(
+                        state = scrollState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            top = 0.dp,
+                            bottom = 32.dp
                         )
-                    }
-                    item(key = "category_section") {
-                        Spacer(Modifier.height(24.dp))
-                        CategorySection(
-                            resource = uiState.allCategories,
-                            onNavigateToCategory = onNavigateToCategory
-                        )
-                        Divider32()
-                    }
-                    item(key = "recommend_menu_section") {
-                        RecommendationSection(
-                            resource = uiState.recommendedMenus,
-                            onFavoriteClicked = onFavoriteClick,
-                            onCartClick = onCartClick
-                        )
-                        Divider32()
-                    }
-                    item(key = "nearby_map_section") {
-                        RestaurantNearby(
-                            resource = uiState.nearbyRestaurants,
-                            onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant
-                        )
-                        Spacer(Modifier.height(32.dp))
-                    }
-                    item(key = "recommend_restaurant_section") {
-                        RecommendationRestaurant(
-                            resource = uiState.recommendedRestaurants,
-                            onNavigateToRecommended = onNavigateToRecommended,
-                            onNavigateToDetail = onNavigateToDetail
-                        )
-                        Spacer(Modifier.height(32.dp))
-                    }
-                    item(key = "voucher_section") {
-                        TodayDeal(
-                            resource = uiState.todayVouchers,
-                            onNavigateToVoucher = onNavigateToVoucher
-                        )
-                        Spacer(Modifier.height(32.dp))
-                    }
-                    item(key = "suggested_section") {
-                        SuggestedMenu(
-                            resource = uiState.suggestedMenus,
+                    ) {
+                        item(key = "header_section") {
+                            HeaderSection(
+                                greeting = uiState.greeting,
+                                fixedHeight = screenHeight,
+                                userName = uiState.userName,
+                                onClick = onNavigateToSearch
+                            )
+                        }
+                        item(key = "category_section") {
+                            Spacer(Modifier.height(24.dp))
+                            CategorySection(
+                                resource = uiState.allCategories,
+                                onNavigateToCategory = onNavigateToCategory
+                            )
+                            Divider32()
+                        }
+                        item(key = "recommend_menu_section") {
+                            RecommendationSection(
+                                resource = uiState.recommendedMenus,
+                                onFavoriteClicked = onFavoriteClick,
+                                onCartClick = onCartClick,
+                                onNavigateToRecommendedMenu = onNavigateToRecommendedMenu
+                            )
+                            Divider32()
+                        }
+                        item(key = "nearby_map_section") {
+                            RestaurantNearby(
+                                resource = uiState.nearbyRestaurants,
+                                onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant
+                            )
+                            Spacer(Modifier.height(32.dp))
+                        }
+                        item(key = "recommend_restaurant_section") {
+                            RecommendationRestaurant(
+                                resource = uiState.recommendedRestaurants,
+                                onNavigateToRecommended = onNavigateToRecommended,
+                                onNavigateToDetail = onNavigateToDetail
+                            )
+                            Spacer(Modifier.height(32.dp))
+                        }
+                        item(key = "voucher_section") {
+                            TodayDeal(
+                                resource = uiState.todayVouchers,
+                                onNavigateToVoucher = onNavigateToVoucher
+                            )
+                            Spacer(Modifier.height(32.dp))
+                        }
+
+                        suggestedMenuItems(
+                            suggestedMenus = suggestedMenus,
                             onFavoriteClick = onFavoriteClick,
                             onCartClick = onCartClick,
                         )
@@ -282,20 +308,11 @@ fun HomeContent(
                 userName = uiState.userName,
                 profileImage = uiState.profileImage,
                 addressName = uiState.addressName,
-                modifier = Modifier
+                modifier = Modifier.fillMaxWidth()
                     .align(Alignment.TopCenter)
                     .drawBehind {
                         drawRect(color = Orange500.copy(alpha = appBarAlpha))
                     }
-
-            )
-
-            PullToRefreshDefaults.Indicator(
-                state = refreshState,
-                isRefreshing = uiState.isRefreshing,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 80.dp)
             )
         }
     }
@@ -308,9 +325,7 @@ fun TopAppBarSection(
     addressName: String,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier
-        .fillMaxWidth()
-        .padding(vertical = 12.dp, horizontal = 24.dp),
+    Box(modifier = modifier.padding(vertical = 12.dp, horizontal = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -375,6 +390,7 @@ fun TopAppBarSection(
 
 @Composable
 fun HeaderSection(
+    greeting: String,
     fixedHeight: Dp,
     userName: String,
     onClick: () -> Unit
@@ -408,7 +424,7 @@ fun HeaderSection(
                     style = LocalCustomTypography.current.h2Regular
                 )
                 Text(
-                    text = "Good Morning! 👋",
+                    text = greeting,
                     color = Neutral10,
                     style = LocalCustomTypography.current.h2Bold
                 )
@@ -495,7 +511,8 @@ fun CategorySection(
 fun RecommendationSection(
     resource : Resource<ImmutableList<MenuUiModel>>,
     onFavoriteClicked: (MenuUiModel) -> Unit,
-    onCartClick: (String) -> Unit
+    onCartClick: (String) -> Unit,
+    onNavigateToRecommendedMenu:() -> Unit,
 ) {
     val items = resource.data.orEmpty()
     when {
@@ -517,7 +534,7 @@ fun RecommendationSection(
         else -> {
             HorizontalTitleButtonSection(
                 title = stringResource(R.string.recommended_for_you),
-                onClick = {}
+                onClick = onNavigateToRecommendedMenu
             ) {
                 itemsIndexed(
                     items = items,
@@ -684,54 +701,176 @@ fun TodayDeal(
     }
 }
 
-@Composable
-fun SuggestedMenu(
-    resource: Resource<ImmutableList<MenuUiModel>>,
+fun LazyListScope.suggestedMenuItems(
+    suggestedMenus: LazyPagingItems<MenuUiModel>,
     onFavoriteClick: (MenuUiModel) -> Unit,
-    onCartClick :(String) -> Unit,
+    onCartClick: (String) -> Unit,
 ) {
-    val items = resource.data.orEmpty()
+    val refreshState = suggestedMenus.loadState.refresh
+    val appendState = suggestedMenus.loadState.append
+    val itemCount = suggestedMenus.itemCount
+
     when {
-        resource.isLoading -> {
-            ShimmerGridMenuListPlaceholder()
+        refreshState is LoadState.Loading && itemCount == 0 -> {
+            item(key = "suggested_loading") {
+                ShimmerGridMenuListPlaceholder()
+            }
         }
 
-        resource.errorMessage != null || items.isEmpty() -> {
-            ErrorListState(
-                title = stringResource(R.string.suggested_menu_for_you),
-                onRetry = {}
-            )
+        refreshState is LoadState.Error && itemCount == 0 -> {
+            item(key = "suggested_error") {
+                ErrorListState(
+                    title = "Suggested menus",
+                    onRetry = { suggestedMenus.retry() }
+                )
+            }
+        }
+
+        itemCount == 0 -> {
+            item(key = "suggested_empty") {
+                ErrorListState(
+                    title = "Suggested menus",
+                    onRetry = { suggestedMenus.refresh() }
+                )
+            }
         }
 
         else -> {
-            GridMenuListSection(
-                title = stringResource(R.string.suggested_menu_for_you),
-                menuItems = items,
-                onFavoriteClick = onFavoriteClick,
-                onAddToCartClick = onCartClick
-            )
+            item(key = "suggested_header") {
+                HeaderListBlackTitle(
+                    title = "Suggested menus",
+                    modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)
+                )
+            }
+
+            items(
+                count = (itemCount + 1) / 2,
+                key = { rowIndex -> "suggested_row_$rowIndex" }
+            ) { rowIndex ->
+                val firstIndex = rowIndex * 2
+                val secondIndex = firstIndex + 1
+
+                val firstMenu = suggestedMenus[firstIndex]
+                val secondMenu =
+                    if (secondIndex < suggestedMenus.itemCount) {
+                        suggestedMenus[secondIndex]
+                    } else {
+                        null
+                    }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp).padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (firstMenu != null) {
+                        FoodLargeGridCard (
+                            menu = firstMenu,
+                            onFavoriteClick = {
+                                onFavoriteClick(firstMenu)
+                            },
+                            onAddToCart = {
+                                onCartClick(firstMenu.id)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    if (secondMenu != null) {
+                        FoodLargeGridCard(
+                            menu = secondMenu,
+                            onFavoriteClick = {
+                                onFavoriteClick(secondMenu)
+                            },
+                            onAddToCart = {
+                                onCartClick(secondMenu.id)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else if (firstMenu != null) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+
+            when (appendState) {
+                is LoadState.Loading -> {
+                    item(key = "suggested_append_loading") {
+                        LoadingRowState()
+                    }
+                }
+
+                is LoadState.Error -> {
+                    item(key = "suggested_append_error") {
+                        ErrorListState(
+                            title = "Gagal memuat menu",
+                            onRetry = { suggestedMenus.retry() }
+                        )
+                    }
+                }
+
+                else -> Unit
+            }
         }
     }
 }
+
+
+//@Composable
+//fun SuggestedMenu(
+//    suggestedMenus: LazyPagingItems<MenuUiModel>,
+//    onFavoriteClick: (MenuUiModel) -> Unit,
+//    onCartClick :(String) -> Unit,
+//) {
+//    val items = resource.data.orEmpty()
+//    when {
+//        resource.isLoading -> {
+//            ShimmerGridMenuListPlaceholder()
+//        }
+//
+//        resource.errorMessage != null || items.isEmpty() -> {
+//            ErrorListState(
+//                title = stringResource(R.string.suggested_menu_for_you),
+//                onRetry = {}
+//            )
+//        }
+//
+//        else -> {
+//            GridMenuListSection(
+//                title = stringResource(R.string.suggested_menu_for_you),
+//                menuItems = items,
+//                onFavoriteClick = onFavoriteClick,
+//                onAddToCartClick = onCartClick
+//            )
+//        }
+//    }
+//}
 
 //@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun HomeLightPreview() {
     val snackHostState = remember { SnackbarHostState() }
+    val suggestedMenus = flowOf(
+        PagingData.empty<MenuUiModel>()
+    ).collectAsLazyPagingItems()
     TasstyTheme(darkTheme = true){
         HomeContent(
             snackHostState = snackHostState,
+            suggestedMenus = suggestedMenus,
             uiState = HomeUiState(
+                greeting = "Good Morning",
                 userName = "Atifa",
                 addressName = "Guest",
                 allCategories = Resource(data = RestaurantPreviewData.categoriesUiModel),
                 recommendedRestaurants = Resource(data = RestaurantPreviewData.restaurantUiList),
                 nearbyRestaurants = Resource(data = RestaurantPreviewData.restaurantUiList),
-                //todayVouchers = Resource(data = VoucherData.voucherUiModel),
+                todayVouchers = Resource(data = VoucherData.voucherUiModel),
                 recommendedMenus = Resource(data = MenuPreviewData.menuUiList),
                 suggestedMenus = Resource(data = MenuPreviewData.menuUiList),
             ),
             onRefresh = {},
+            onPullToRefresh = {},
             onNavigateToDetail = {},
             onNavigateToCategory = {_,_,_ ->},
             onNavigateToSearch = {},
@@ -739,7 +878,8 @@ fun HomeLightPreview() {
             onNavigateToNearbyRestaurant = {},
             onNavigateToRecommended = {},
             onFavoriteClick = {},
-            onCartClick = {}
+            onCartClick = {},
+            onNavigateToRecommendedMenu = {}
         )
     }
 }

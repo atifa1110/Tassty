@@ -35,6 +35,7 @@ import com.example.tassty.util.VoucherData
 @Composable
 fun VoucherScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToDetailVoucher: (String) -> Unit,
     viewModel: VoucherViewModel = hiltViewModel()
 ){
     val context = LocalContext.current
@@ -43,15 +44,17 @@ fun VoucherScreen(
     VoucherContent(
         context = context,
         uiState = uiState,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onNavigateToDetailVoucher = onNavigateToDetailVoucher
     )
 }
 
 @Composable
 fun VoucherContent(
     context: Context,
+    uiState: VoucherUiState,
     onNavigateBack: () -> Unit,
-    uiState: VoucherUiState
+    onNavigateToDetailVoucher: (String) -> Unit
 ){
     Scaffold(
         containerColor = LocalCustomColors.current.background,
@@ -105,7 +108,7 @@ fun VoucherContent(
                         voucherVerticalListBlock(
                             headerText = context.getString(R.string.header_vouchers, headerName),
                             voucherItems = voucherList,
-                            onNavigateToDetailVoucher = {}
+                            onNavigateToDetailVoucher = onNavigateToDetailVoucher
                         )
 
                         if (index < groups.size - 1) {
@@ -127,9 +130,11 @@ fun VoucherLightPreview(){
         VoucherContent(
             context = LocalContext.current,
             uiState = VoucherUiState(
-                vouchers = Resource(data = VoucherData.voucherUiModel)
+                vouchers = Resource(data = VoucherData.voucherUiModel),
+                groupedVouchers = VoucherData.groupedVouchers
             ),
-            onNavigateBack = {}
+            onNavigateBack = {},
+            onNavigateToDetailVoucher = {}
         )
     }
 }
@@ -141,9 +146,11 @@ fun VoucherDarkPreview(){
         VoucherContent(
             context = LocalContext.current,
             uiState = VoucherUiState(
-                vouchers = Resource(data = VoucherData.voucherUiModel)
+                vouchers = Resource(data = VoucherData.voucherUiModel),
+                groupedVouchers = VoucherData.groupedVouchers
             ),
-            onNavigateBack = {}
+            onNavigateBack = {},
+            onNavigateToDetailVoucher = {}
         )
     }
 }

@@ -1,7 +1,7 @@
 package com.example.core.ui.model
 
 import android.graphics.Color
-import org.threeten.bp.LocalDate
+import java.time.LocalDate
 
 data class OrderUiModel(
     val id: String,

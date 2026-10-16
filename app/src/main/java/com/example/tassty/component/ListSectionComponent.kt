@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -476,7 +477,7 @@ fun LazyListScope.restaurantRecommendedSection(
             restaurantVerticalListBlock(
                 headerText = "Recommended Restaurants",
                 restaurantItems = items,
-                onNavigateToDetail = onNavigateToDetail
+                onNavigateToDetailRest = onNavigateToDetail
             )
         }
     }
@@ -485,7 +486,7 @@ fun LazyListScope.restaurantRecommendedSection(
 fun LazyListScope.restaurantVerticalListBlock(
     headerText: String = "Favorite Restaurants",
     restaurantItems: List<RestaurantUiModel>,
-    onNavigateToDetail: (String) -> Unit
+    onNavigateToDetailRest: (String) -> Unit
 ) {
     item {
         HeaderListItemCountTitle(
@@ -503,7 +504,7 @@ fun LazyListScope.restaurantVerticalListBlock(
         Box(modifier = Modifier.padding(horizontal = 24.dp)) {
             RestaurantLargeListCard(
                 restaurant = restaurant,
-                onClick= { onNavigateToDetail(restaurant.id) }
+                onClick= { onNavigateToDetailRest(restaurant.id) }
             )
         }
 
@@ -530,7 +531,12 @@ fun LazyListScope.voucherVerticalListBlock(
         key = { it.id }
     ) { voucher ->
         Column (modifier = Modifier.padding(horizontal = 24.dp)) {
-            VoucherExtraLargeCard(voucher = voucher)
+            VoucherExtraLargeCard(
+                voucher = voucher,
+                onCardClick = {
+                    onNavigateToDetailVoucher(voucher.id)
+                }
+            )
             Spacer(modifier = Modifier.height(12.dp))
         }
     }
@@ -626,6 +632,7 @@ fun LazyListScope.menuItemCountVerticalListBlock(
     }
 }
 
+
 @Composable
 fun GridMenuListSection(
     isDetail: Boolean = false,
@@ -663,6 +670,7 @@ fun GridMenuListSection(
         }
     }
 }
+
 
 @Composable
 fun FoodCategoryGrid (
@@ -772,7 +780,7 @@ fun LazyListScope.cardUserVerticalListBlock(
     headerText: String,
     cards : List<CardUserUiModel>,
     onRevealChange: (String, Boolean) -> Unit,
-    onRemoveItemClicked: (String) -> Unit
+    onRemoveCard: (String) -> Unit
 ) {
     item(key =headerText) {
         HeaderListBlackTitle(
@@ -809,7 +817,7 @@ fun LazyListScope.cardUserVerticalListBlock(
                             .background(Pink500),
                         contentAlignment = Alignment.Center
                     ) {
-                        IconButton(onClick = {onRemoveItemClicked(card.id)}) {
+                        IconButton(onClick = {onRemoveCard(card.id)}) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = "Delete",

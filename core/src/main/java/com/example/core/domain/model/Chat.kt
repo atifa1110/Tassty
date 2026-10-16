@@ -1,7 +1,7 @@
 package com.example.core.domain.model
 
 import com.example.core.ui.model.SenderType
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 import java.util.Date
 
 data class Chat(

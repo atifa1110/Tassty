@@ -32,16 +32,28 @@ class EditProfileViewModel @Inject constructor(
 ) : ViewModel(){
 
     private val _internalState = MutableStateFlow(EditProfileInternalState())
+
     private val profileFlow = getUserProfileUseCase()
         .map { resource ->
-            if (resource is TasstyResponse.Success) {
-                val user = resource.data?.toUiModel()
-                _internalState.update { current ->
-                    current.copy(
-                        name = user?.name ?: current.name,
-                        email = user?.email ?: current.email,
-                        profileImage = user?.profileImage ?: current.profileImage
-                    )
+            when (resource) {
+                is TasstyResponse.Success -> {
+                    val user = resource.data?.toUiModel()
+                    _internalState.update { current ->
+                        current.copy(
+                            name = user?.name ?: current.name,
+                            email = user?.email ?: current.email,
+                            phone = user?.phoneNumber ?: current.phone,
+                            profileImage = user?.profileImage ?: current.profileImage
+                        )
+                    }
+                }
+                is TasstyResponse.Error -> {
+                    _events.emit(EditProfileEvent.ShowMessage(resource.meta.message))
+                }
+                is TasstyResponse.Loading -> {
+                    _internalState.update { current->
+                        current.copy(isLoading = true)
+                    }
                 }
             }
             resource.mapToResource { it.toUiModel() }
@@ -54,15 +66,14 @@ class EditProfileViewModel @Inject constructor(
         _internalState,
         profileFlow
     ){ internal , profileResource ->
-
         EditProfileUiState(
-            profile = profileResource,
             email = internal.email,
             name = internal.name,
             phone = internal.phone,
             profileImage = internal.profileImage,
             selectedLocalUri = internal.selectedLocalUri,
-            isLoading = internal.isLoading
+            isLoading = internal.isLoading || profileResource.isLoading,
+            errorMessage = profileResource.errorMessage
         )
     }.stateIn(
         scope = viewModelScope,
@@ -75,17 +86,19 @@ class EditProfileViewModel @Inject constructor(
     }
 
     fun onPhoneChange(newPhoneNumber: String) {
-        _internalState.update { it.copy(phone = newPhoneNumber) }
+        val filteredNumber = newPhoneNumber.filter { it.isDigit() }
+        _internalState.update { it.copy(phone = filteredNumber) }
     }
 
     fun onImageSelected(uri: Uri?) {
         _internalState.update { it.copy(selectedLocalUri = uri) }
     }
+
     fun saveProfile(){
         val state = uiState.value
         val imageUri = state.selectedLocalUri
         viewModelScope.launch {
-            updateUserProfileUseCase(state.name, imageUri, context).collect { result->
+            updateUserProfileUseCase(state.name,state.phone, imageUri, context).collect { result->
                 when(result){
                     is TasstyResponse.Error -> {
                         _internalState.update { it.copy(isLoading = false) }

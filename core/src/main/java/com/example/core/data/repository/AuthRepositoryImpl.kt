@@ -1,9 +1,10 @@
 package com.example.core.data.repository
 
+import android.util.Log
 import com.example.core.data.mapper.toDomainOtp
-import com.example.core.data.model.AuthStatus
+import com.example.core.data.model.AppSession
 import com.example.core.data.model.RegistrationStep
-import com.example.core.data.source.local.datastore.AuthDataStore
+import com.example.core.data.source.local.datastore.AppSessionDataStore
 import com.example.core.data.source.remote.datasource.AuthNetworkDataSource
 import com.example.core.data.source.remote.datasource.ChatStreamDataSource
 import com.example.core.data.source.remote.network.Meta
@@ -22,13 +23,13 @@ import javax.inject.Inject
 class AuthRepositoryImpl @Inject constructor(
     private val chatStream: ChatStreamDataSource,
     private val authNetworkDataSource: AuthNetworkDataSource,
-    private val authDataStore: AuthDataStore,
+    private val appDataStore: AppSessionDataStore,
 ) : AuthRepository{
 
-    override val authStatus: Flow<AuthStatus> = authDataStore.authStatus
+    override val authStatus: Flow<AppSession> = appDataStore.appSession
 
-    override suspend fun updateAuthStatus(transform: (AuthStatus) -> AuthStatus) {
-        authDataStore.updateAuthStatus(transform)
+    override suspend fun updateAuthStatus(transform: (AppSession) -> AppSession) {
+        appDataStore.updateAppSession(transform)
     }
 
     override fun register(
@@ -44,13 +45,17 @@ class AuthRepositoryImpl @Inject constructor(
             is TasstyResponse.Success -> {
                 val authData = response.data
                 if (authData != null) {
-                    authDataStore.updateAuthStatus { current ->
-                        current.copy(
-                            registrationStep = RegistrationStep.AWAITING_CONFIRMATION,
-                            userId = authData.userId,
-                            email = authData.email,
-                            name = authData.name,
-                            role = authData.role
+                    appDataStore.updateAppSession { currentSession ->
+                        currentSession.copy(
+                            appSettings = currentSession.appSettings.copy(
+                                registrationStep = RegistrationStep.AWAITING_CONFIRMATION
+                            ),
+                            user = currentSession.user.copy(
+                                userId = authData.userId,
+                                email = authData.email,
+                                name = authData.name,
+                                role = authData.role
+                            )
                         )
                     }
                 }
@@ -72,12 +77,16 @@ class AuthRepositoryImpl @Inject constructor(
                 val authData = response.data
 
                 if (authData != null) {
-                    authDataStore.updateAuthStatus { current ->
-                        current.copy(
-                            registrationStep = RegistrationStep.VERIFIED,
-                            isVerified = true,
-                            accessToken = authData.accessToken,
-                            refreshToken = authData.refreshToken,
+                    appDataStore.updateAppSession{ currentSession ->
+                        currentSession.copy(
+                            appSettings = currentSession.appSettings.copy(
+                                registrationStep = RegistrationStep.VERIFIED,
+                                isVerified = true,
+                            ),
+                            tokens = currentSession.tokens.copy(
+                                accessToken = authData.accessToken,
+                                refreshToken = authData.refreshToken,
+                            )
                         )
                     }
                 }
@@ -108,11 +117,17 @@ class AuthRepositoryImpl @Inject constructor(
             is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
             is TasstyResponse.Success -> {
                 val data = response.data
-                authDataStore.updateAuthStatus { current ->
-                    current.copy(
-                        hasCompletedSetup = true,
-                        streamToken = data?.streamToken,
-                        addressName = data?.addressName
+                appDataStore.updateAppSession{ currentSessions ->
+                    currentSessions.copy(
+                        appSettings = currentSessions.appSettings.copy(
+                            hasCompletedSetup = true,
+                        ),
+                        user = currentSessions.user.copy(
+                            addressName = data?.addressName
+                        ),
+                        tokens = currentSessions.tokens.copy(
+                            streamToken = data?.streamToken,
+                        ),
                     )
                 }
                 emit(TasstyResponse.Success(response.meta.message,response.meta))
@@ -132,17 +147,24 @@ class AuthRepositoryImpl @Inject constructor(
             is TasstyResponse.Success -> {
                 val authData = response.data
                 if (authData != null) {
-                    authDataStore.updateAuthStatus { current ->
-                        current.copy(
-                            isLoggedIn = true,
-                            userId = authData.userId,
-                            name = authData.name,
-                            role = authData.role,
-                            profileImage = authData.profileImage,
-                            addressName = authData.addressName,
-                            accessToken = authData.accessToken,
-                            streamToken = authData.streamToken,
-                            refreshToken = authData.refreshToken
+                    appDataStore.updateAppSession { currentSession ->
+                        currentSession.copy(
+                            appSettings = currentSession.appSettings.copy(
+                                isLoggedIn = true,
+                            ),
+                            user = currentSession.user.copy(
+                                userId = authData.userId,
+                                name = authData.name,
+                                email = authData.email,
+                                role = authData.role,
+                                profileImage = authData.profileImage,
+                                addressName = authData.addressName,
+                            ),
+                            tokens = currentSession.tokens.copy(
+                                accessToken = authData.accessToken,
+                                streamToken = authData.streamToken,
+                                refreshToken = authData.refreshToken
+                            ),
                         )
                     }
                 }
@@ -155,8 +177,9 @@ class AuthRepositoryImpl @Inject constructor(
     override fun refreshToken(): Flow<TasstyResponse<String>> = flow {
         emit(TasstyResponse.Loading())
 
-        val currentStatus = authDataStore.authStatus.first()
-        val refreshToken = currentStatus.refreshToken
+        val currentStatus = appDataStore.appSession.first()
+        val refreshToken = currentStatus.tokens.refreshToken
+        Log.d("RefreshToken",refreshToken.toString())
 
         if (refreshToken.isNullOrBlank()) {
             emit(TasstyResponse.Error(Meta(code = 400, status = "error", message = "Refresh token tidak ditemukan")))
@@ -168,10 +191,12 @@ class AuthRepositoryImpl @Inject constructor(
             is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
             is TasstyResponse.Success -> {
                 val authData = response.data
-                authDataStore.updateAuthStatus { current ->
-                    current.copy(
-                        accessToken = authData?.accessToken,
-                        refreshToken = authData?.refreshToken
+                appDataStore.updateAppSession { currentSession ->
+                    currentSession.copy(
+                        tokens = currentSession.tokens.copy(
+                            accessToken = authData?.accessToken,
+                            refreshToken = authData?.refreshToken
+                        ),
                     )
                 }
                 emit(TasstyResponse.Success(response.meta.message, response.meta))
@@ -186,9 +211,11 @@ class AuthRepositoryImpl @Inject constructor(
         when(response){
             is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
             is TasstyResponse.Success -> {
-                authDataStore.updateAuthStatus { current ->
-                    current.copy(
-                        email = email
+                appDataStore.updateAppSession { currentSession ->
+                    currentSession.copy(
+                        user = currentSession.user.copy(
+                            email = email
+                        ),
                     )
                 }
                 emit(TasstyResponse.Success(response.data?.toDomainOtp(), response.meta))
@@ -208,10 +235,12 @@ class AuthRepositoryImpl @Inject constructor(
             is TasstyResponse.Success -> {
                 val authData = response.data
                 if (authData != null) {
-                    authDataStore.updateAuthStatus { current ->
-                        current.copy(
-                            accessToken = authData.accessToken,
-                            refreshToken = authData.refreshToken,
+                    appDataStore.updateAppSession{ currentSession ->
+                        currentSession.copy(
+                            tokens = currentSession.tokens.copy(
+                                accessToken = authData.accessToken,
+                                refreshToken = authData.refreshToken
+                            ),
                         )
                     }
                 }
@@ -227,11 +256,15 @@ class AuthRepositoryImpl @Inject constructor(
         when(response){
             is TasstyResponse.Error -> emit(TasstyResponse.Error(response.meta))
             is TasstyResponse.Success -> {
-                authDataStore.updateAuthStatus { current->
-                    current.copy(
-                        email = "",
-                        accessToken = "",
-                        refreshToken = ""
+                appDataStore.updateAppSession { currentSession->
+                    currentSession.copy(
+                        user = currentSession.user.copy(
+                            email = "",
+                        ),
+                        tokens = currentSession.tokens.copy(
+                            accessToken = "",
+                            refreshToken = ""
+                        )
                     )
                 }
                 emit(TasstyResponse.Success(response.meta.message, response.meta))
@@ -248,12 +281,12 @@ class AuthRepositoryImpl @Inject constructor(
         when(response) {
             is TasstyResponse.Error -> {
                 chatStream.disconnect()
-                authDataStore.logout()
+                appDataStore.logout()
                 emit(TasstyResponse.Error(response.meta))
             }
             is TasstyResponse.Success -> {
                 chatStream.disconnect()
-                authDataStore.logout()
+                appDataStore.logout()
                 emit(TasstyResponse.Success(response.meta.message, response.meta))
             }
             else -> {}

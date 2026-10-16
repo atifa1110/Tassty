@@ -7,6 +7,7 @@ import com.example.core.data.model.ProfileDto
 import com.example.core.data.model.SetupDto
 import com.example.core.data.model.UserAddressDto
 import com.example.core.data.model.UserDto
+import com.example.core.data.model.UserSubscriptionDto
 import com.example.core.data.source.remote.api.UserApiService
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.data.source.remote.network.safeApiCall
@@ -26,10 +27,11 @@ class UserNetworkDataSource@Inject constructor(
         return safeApiCall { userApiService.getUserProfile() }
     }
 
-    suspend fun updateUserProfile(name: String, imageUri: Uri?, context: Context): TasstyResponse<ProfileDto> {
+    suspend fun updateUserProfile(name: String, phoneNumber: String, imageUri: Uri?, context: Context): TasstyResponse<ProfileDto> {
         return safeApiCall {
             userApiService.updateUserProfile(
                 name = name.toPart(),
+                phoneNumber = phoneNumber.toPart(),
                 profileImage = imageUri?.toMultipartPart(context, "profileImage")
             )
         }
@@ -64,6 +66,11 @@ class UserNetworkDataSource@Inject constructor(
     suspend fun deleteUserCard(cardId: String): TasstyResponse<Unit>{
         return safeApiCall { userApiService.deleteUserCard(cardId)}
     }
+
+    suspend fun getUserSubscription(): TasstyResponse<UserSubscriptionDto>{
+        return safeApiCall { userApiService.getUserSubscription() }
+    }
+
 }
 
 fun String.toPart(): RequestBody {

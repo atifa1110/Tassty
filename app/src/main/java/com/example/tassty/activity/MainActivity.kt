@@ -20,23 +20,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.core.ui.service.ChatService
 import com.example.tassty.navigation.MainDestination
@@ -46,7 +36,6 @@ import com.example.tassty.screen.splash.SplashScreen
 import com.example.tassty.ui.theme.TasstyTheme
 import com.example.tassty.util.PermissionManager
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.delay
 import kotlin.getValue
 
 @AndroidEntryPoint
@@ -90,6 +79,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
     }
+
     private fun startLocationDependentLogic() {
         setContent {
             val viewModel: MainViewModel by  viewModels()
@@ -100,11 +90,11 @@ class MainActivity : ComponentActivity() {
 
             val navController = rememberNavController()
 
-            LaunchedEffect(authStatus.isLoggedIn, authStatus.streamToken) {
-                if (authStatus.isLoggedIn && authStatus.streamToken != null) {
+            LaunchedEffect(authStatus.appSettings.isLoggedIn, authStatus.tokens.streamToken) {
+                if (authStatus.appSettings.isLoggedIn && authStatus.tokens.streamToken != null) {
                     Log.d("NAV_DEBUG", "Data Auth dapet! Nyalain Chat Service tanpa nunggu Splash...")
                     triggerChatService(Action.START)
-                } else if (!authStatus.isLoggedIn && isAuthLoaded) {
+                } else if (!authStatus.appSettings.isLoggedIn && isAuthLoaded) {
                     triggerChatService(Action.STOP)
                 }
             }
@@ -161,7 +151,7 @@ class MainActivity : ComponentActivity() {
 //                Log.d("NAV_DEBUG", "Luna lagi ada di halaman: $currentRoute")
 //            }
 
-            TasstyTheme(authStatus.isDarkMode) {
+            TasstyTheme(authStatus.appSettings.isDarkMode) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     // SplashScreen muncul saat belum load
                     AnimatedVisibility(
@@ -179,7 +169,7 @@ class MainActivity : ComponentActivity() {
                         exit = fadeOut()
                     ) {
                         TasstyNavHost(
-                            authStatus = authStatus,
+                            appSetting = authStatus.appSettings,
                             modifier = Modifier.fillMaxSize(),
                             navController = navController
                         )

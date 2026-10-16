@@ -8,7 +8,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import com.example.core.data.source.local.datastore.AuthDataStore
+import com.example.core.data.source.local.datastore.AppSessionDataStore
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.domain.usecase.ConnectChatToStreamUseCase
 import dagger.hilt.android.AndroidEntryPoint
@@ -33,7 +33,7 @@ class ChatService : Service() {
     lateinit var connectChatUseCase: ConnectChatToStreamUseCase
 
     @Inject
-    lateinit var authDataStore: AuthDataStore
+    lateinit var dataStore: AppSessionDataStore
 
     /**
      * CoroutineScope bound to the service lifecycle using SupervisorJob to ensure
@@ -51,27 +51,27 @@ class ChatService : Service() {
         Log.d(tag, "ChatService: onStartCommand dijalankan")
 
         serviceScope.launch {
-            val authStatus = authDataStore.authStatus.first()
+            val authStatus = dataStore.appSession.first()
 
-            Log.d(tag, "ChatService: Mencoba konek untuk User: ${authStatus.userId}")
+            Log.d(tag, "ChatService: Mencoba konek untuk User: ${authStatus.user.userId}")
             // Retrieve the latest authentication state from DataStore
-            if (authStatus.isLoggedIn && !authStatus.streamToken.isNullOrEmpty()) {
+            if (authStatus.appSettings.isLoggedIn && !authStatus.tokens.streamToken.isNullOrEmpty()) {
                 // Execute the domain logic to establish Stream connection
                 connectChatUseCase(
-                    userId = authStatus.userId?:"",
-                    name = authStatus.name?:"",
-                    image = authStatus.profileImage?:"",
-                    token = authStatus.streamToken,
-                    userRole = authStatus.role?:""
+                    userId = authStatus.user.userId?:"",
+                    name = authStatus.user.name?:"",
+                    image = authStatus.user.profileImage?:"",
+                    token = authStatus.tokens.streamToken,
+                    userRole = authStatus.user.role?:""
                 ).collect { result ->
                     when (result) {
-                        is TasstyResponse.Success -> Log.d(tag, "Stream Connected! Role: ${authStatus.role}")
+                        is TasstyResponse.Success -> Log.d(tag, "Stream Connected! Role: ${authStatus.user.role}")
                         is TasstyResponse.Error -> Log.e(
                             tag,
                             "Connection Failed: ${result.meta.message}"
                         )
 
-                        else -> Log.d(tag, "ChatService: Mencoba konek untuk User: ${authStatus.userId}")
+                        else -> Log.d(tag, "ChatService: Mencoba konek untuk User: ${authStatus.user.userId}")
                     }
                 }
             }else{

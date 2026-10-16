@@ -9,15 +9,15 @@ import javax.inject.Inject
 class MenuNetworkDataSource @Inject constructor(
     private val service: MenuApiService
 ){
-    suspend fun getRecommendedMenus() : TasstyResponse<List<MenuDto>>{
+    suspend fun getRecommendedMenus(page: Int, limit: Int = 10) : TasstyResponse<List<MenuDto>>{
         return safeApiCall {
-            service.getRecommendedMenus()
+            service.getRecommendedMenus(page,limit)
         }
     }
 
-    suspend fun getSuggestedMenus() : TasstyResponse<List<MenuDto>>{
+    suspend fun getSuggestedMenus(page: Int, limit: Int = 10) : TasstyResponse<List<MenuDto>>{
         return safeApiCall {
-            service.getSuggestedMenus()
+            service.getSuggestedMenus(page,limit)
         }
     }
 }

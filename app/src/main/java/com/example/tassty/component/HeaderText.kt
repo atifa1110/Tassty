@@ -108,7 +108,7 @@ fun StatusTwoColorModalContent(
     highlightColor: Color = Pink500,
 ){
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ){
         CustomTwoColorText(
@@ -122,6 +122,7 @@ fun StatusTwoColorModalContent(
         Spacer(Modifier.height(10.dp))
 
         Text(
+            modifier = Modifier.fillMaxWidth(),
             text = subtitle,
             style = LocalCustomTypography.current.bodyMediumRegular,
             color = LocalCustomColors.current.text,
@@ -357,12 +358,13 @@ fun HeaderTitleSubtitleScreen(
 @Composable
 fun HeaderTitleScreen(
     modifier: Modifier = Modifier,
-    title: String
+    title: String,
+    highlight: String = "."
 ){
     CustomTwoColorText(
         modifier = modifier,
         fullText = title,
-        highlightText = ".",
+        highlightText = highlight,
         textColor = LocalCustomColors.current.headerText,
         normalStyle = LocalCustomTypography.current.h2Bold,
         textAlign = TextAlign.Start

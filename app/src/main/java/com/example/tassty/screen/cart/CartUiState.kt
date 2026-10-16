@@ -1,6 +1,7 @@
 package com.example.tassty.screen.cart
 
 import com.example.core.data.source.remote.network.Resource
+import com.example.core.domain.model.OrderCalculate
 import com.example.core.ui.model.CartGroupUiModel
 import com.example.core.ui.model.CartItemUiModel
 import com.example.core.ui.model.VoucherUiModel
@@ -15,10 +16,8 @@ data class CartUiState(
     val selectedAddress: UserAddressUiModel? = null,
     val selectedVoucher: VoucherUiModel? = null,
 
-    val subtotal: Int = 0,
-    val deliveryFee: Int = 0,
-    val voucherDiscount: Int = 0,
-    val totalOrder: Int = 0,
+    val calculate : OrderCalculate? = OrderCalculate(0,0,0,0),
+    val isCalculate: Boolean = false,
 
     val isLocationSheetVisible: Boolean = false,
     val isVoucherSheetVisible: Boolean = false,
@@ -42,6 +41,7 @@ data class UiFlags(
     val selectedCart: CartItemUiModel?,
     val note: String,
     val isLoading: Boolean = false,
+    val isCalculate: Boolean = false,
 )
 
 
@@ -60,6 +60,7 @@ data class CartInternalState(
     val revealedCartIds: Set<String> = emptySet(),
     val note: String = "",
     val isLoading: Boolean = false,
+    val isCalculate: Boolean = false
 )
 
 sealed class CartUiEvent {

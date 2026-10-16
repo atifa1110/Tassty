@@ -28,4 +28,5 @@ interface CartRepository{
     fun observeCartByMenuId(menuId: String): Flow<Cart?>
     fun getAllCartWithDetails(): Flow<CartGroup>
     fun getCartsByRestaurantId(restaurantId: String): Flow<CartGroup>
+
 }

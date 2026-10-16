@@ -7,11 +7,17 @@ import com.example.tassty.navigation.RatingNavArg
 
 data class DetailOrderUiState (
     val detail : Resource<DetailOrderUiModel> = Resource(),
-    val channelId : String = ""
+    val channelId : String = "",
+    val markDriverAsReviewed: Boolean = false,
+    val markRestaurantAsReviewed: Boolean = false,
+    val reviewedMenuIds: Set<String> = emptySet()
 )
 
 data class DetailOrderInternalState (
-    val channelId : String = ""
+    val channelId : String = "",
+    val markDriverAsReviewed: Boolean = false,
+    val markRestaurantAsReviewed: Boolean = false,
+    val reviewedMenuIds: Set<String> = emptySet()
 )
 
 sealed interface DetailOrderEvent {

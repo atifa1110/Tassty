@@ -131,8 +131,8 @@ fun StepIndicatorText(
 private fun BasePriceText(
     price: String,
     modifier: Modifier,
-    primaryStyle: androidx.compose.ui.text.TextStyle,
-    secondaryStyle: androidx.compose.ui.text.TextStyle,
+    primaryStyle: TextStyle,
+    secondaryStyle: TextStyle,
     primaryColor: Color,
     secondaryColor: Color,
     textDecoration: TextDecoration? = null

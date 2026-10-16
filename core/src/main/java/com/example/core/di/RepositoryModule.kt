@@ -14,6 +14,7 @@ import com.example.core.data.repository.OrderRepositoryImpl
 import com.example.core.data.repository.RestaurantRepositoryImpl
 import com.example.core.data.repository.ReviewRepositoryImpl
 import com.example.core.data.repository.SearchRepositoryImpl
+import com.example.core.data.repository.SubscriptionRepositoryImpl
 import com.example.core.data.repository.UserRepositoryImpl
 import com.example.core.data.repository.VoucherRepositoryImpl
 import com.example.core.domain.repository.AuthRepository
@@ -30,6 +31,7 @@ import com.example.core.domain.repository.OrderRepository
 import com.example.core.domain.repository.RestaurantRepository
 import com.example.core.domain.repository.ReviewRepository
 import com.example.core.domain.repository.SearchRepository
+import com.example.core.domain.repository.SubscriptionRepository
 import com.example.core.domain.repository.UserRepository
 import com.example.core.domain.repository.VoucherRepository
 import dagger.Binds
@@ -140,5 +142,12 @@ abstract class RepositoryModule {
     abstract fun bindNotificationRepository(
         notificationRepositoryImpl: NotificationRepositoryImpl
     ): NotificationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSubscriptionRepository(
+        subscriptionRepositoryImpl: SubscriptionRepositoryImpl
+    ): SubscriptionRepository
+
 
 }
