@@ -119,6 +119,7 @@ fun HomeScreen(
     onNavigateToRecommendedMenu:() -> Unit,
     onNavigateToNearbyRestaurant:() -> Unit,
     onNavigateToDetailMenu:(String) -> Unit,
+    onNavigateToDetailVoucher:(String) -> Unit,
     onNavigateToVoucher: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -149,6 +150,7 @@ fun HomeScreen(
         onNavigateToRecommended = onNavigateToRecommended,
         onNavigateToRecommendedMenu = onNavigateToRecommendedMenu,
         onNavigateToVoucher = onNavigateToVoucher,
+        onNavigateToDetailVoucher =onNavigateToDetailVoucher,
         onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant,
         onCartClick =  onNavigateToDetailMenu,
         onFavoriteClick = { viewModel.onEvent(HomeEvent.OnFavoriteClick(it)) },
@@ -194,6 +196,7 @@ fun HomeContent(
     onRefresh: () -> Unit,
     onPullToRefresh : () -> Unit,
     onNavigateToDetail: (String) -> Unit,
+    onNavigateToDetailVoucher:(String) -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToCategory:(String,String, String) -> Unit,
     onNavigateToRecommended:() -> Unit,
@@ -290,7 +293,8 @@ fun HomeContent(
                         item(key = "voucher_section") {
                             TodayDeal(
                                 resource = uiState.todayVouchers,
-                                onNavigateToVoucher = onNavigateToVoucher
+                                onNavigateToVoucher = onNavigateToVoucher,
+                                onNavigateToDetailVoucher = onNavigateToDetailVoucher
                             )
                             Spacer(Modifier.height(32.dp))
                         }
@@ -666,7 +670,8 @@ fun RecommendationRestaurant(
 @Composable
 fun TodayDeal(
     resource: Resource<ImmutableList<VoucherUiModel>>,
-    onNavigateToVoucher: () -> Unit
+    onNavigateToVoucher: () -> Unit,
+    onNavigateToDetailVoucher:(String) -> Unit,
 ){
     val items = resource.data.orEmpty()
     when{
@@ -692,8 +697,12 @@ fun TodayDeal(
                     title= stringResource(R.string.today_deals),
                     onClick = onNavigateToVoucher
                 ) {
-                    items(items = items, key = {it.id}) {
-                        VoucherLargeCard(voucher = it)
+                    items(items = items, key = {it.id}) { voucher->
+                        VoucherLargeCard(
+                            voucher = voucher,
+                            onCardClick = {
+                                onNavigateToDetailVoucher(voucher.id) }
+                        )
                     }
                 }
             }
@@ -817,36 +826,6 @@ fun LazyListScope.suggestedMenuItems(
 }
 
 
-//@Composable
-//fun SuggestedMenu(
-//    suggestedMenus: LazyPagingItems<MenuUiModel>,
-//    onFavoriteClick: (MenuUiModel) -> Unit,
-//    onCartClick :(String) -> Unit,
-//) {
-//    val items = resource.data.orEmpty()
-//    when {
-//        resource.isLoading -> {
-//            ShimmerGridMenuListPlaceholder()
-//        }
-//
-//        resource.errorMessage != null || items.isEmpty() -> {
-//            ErrorListState(
-//                title = stringResource(R.string.suggested_menu_for_you),
-//                onRetry = {}
-//            )
-//        }
-//
-//        else -> {
-//            GridMenuListSection(
-//                title = stringResource(R.string.suggested_menu_for_you),
-//                menuItems = items,
-//                onFavoriteClick = onFavoriteClick,
-//                onAddToCartClick = onCartClick
-//            )
-//        }
-//    }
-//}
-
 //@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun HomeLightPreview() {
@@ -875,6 +854,7 @@ fun HomeLightPreview() {
             onNavigateToCategory = {_,_,_ ->},
             onNavigateToSearch = {},
             onNavigateToVoucher = {},
+            onNavigateToDetailVoucher = {},
             onNavigateToNearbyRestaurant = {},
             onNavigateToRecommended = {},
             onFavoriteClick = {},

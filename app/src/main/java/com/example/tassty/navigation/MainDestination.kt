@@ -487,6 +487,7 @@ fun NavGraphBuilder.mainGraph(
                 onNavigateToCollection = onNavigateToCollection,
                 onNavigateToFavorite = onNavigateToFavorite,
                 onNavigateToDetailMenu = onNavigateToDetailMenu,
+                onNavigateToDetailVoucher = onNavigateToDetailVoucher,
                 onNavigateToVoucher = onNavigateToVoucher,
                 onNavigateToAddress = onNavigateToAddress,
                 onNavigateToCard = onNavigateToCard,

@@ -3,7 +3,7 @@ package com.example.core.ui.mapper
 import com.example.core.domain.model.FilterOption
 import com.example.core.ui.model.FilterOptionUi
 
-fun FilterOption.toUiModel(category: FilterCategory,isSelected: Boolean = false): FilterOptionUi<FilterCategory> {
+fun FilterOption.toUiModel(category: FilterCategory): FilterOptionUi<FilterCategory> {
     return FilterOptionUi(
         key = this.key,
         label = this.label,
@@ -16,7 +16,7 @@ fun FilterOption.toUiModel(category: FilterCategory,isSelected: Boolean = false)
             FilterCategory.MODE -> if (key == "DELIVERY") FilterIconKeys.DELIVERY else FilterIconKeys.PICKUP
             else -> null
         },
-        isSelected = isSelected,
+        isSelected = false,
     )
 }
 

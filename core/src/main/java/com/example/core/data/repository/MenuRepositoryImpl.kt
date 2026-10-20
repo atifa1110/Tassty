@@ -30,7 +30,6 @@ class MenuRepositoryImpl @Inject constructor(
 
     companion object {
         private const val META_KEY_MENU_RECOMMENDED = "recommended_menus"
-        private const val META_KEY_MENU_SUGGESTED = "suggested_menus"
     }
 
     override fun getRecommendedMenusForHome(fetchFromRemote: Boolean): Flow<TasstyResponse<List<Menu>>> = flow {
@@ -49,7 +48,7 @@ class MenuRepositoryImpl @Inject constructor(
         if (shouldFetch) {
             emit(TasstyResponse.Loading())
 
-            when (val result =  remoteDataSource.getRecommendedMenus(page = 1, limit = 10)) {
+            when (val result =  remoteDataSource.getRecommendedMenus(query = "", page = 1, limit = 10)) {
                 is TasstyResponse.Success -> {
                     cache.saveMenus(META_KEY_MENU_RECOMMENDED, result.data ?: emptyList())
                     cache.saveMeta(META_KEY_MENU_RECOMMENDED, result.meta)
@@ -65,7 +64,7 @@ class MenuRepositoryImpl @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-    override fun getRecommendedMenusPaged(): Flow<PagingData<Menu>> {
+    override fun getRecommendedMenusPaged(query: String): Flow<PagingData<Menu>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 10,
@@ -74,7 +73,7 @@ class MenuRepositoryImpl @Inject constructor(
                 prefetchDistance = 2
             ),
             pagingSourceFactory = {
-                RecommendedMenuPagingSource(remoteDataSource)
+                RecommendedMenuPagingSource(remoteDataSource,query)
             }
         ).flow.map { pagingData ->
             pagingData.map { dto -> dto.toDomain() }
@@ -100,38 +99,6 @@ class MenuRepositoryImpl @Inject constructor(
             pagingData.map { dto -> dto.toDomain() }
         }
     }
-
-//    override fun getSuggestedMenus(fetchFromRemote: Boolean): Flow<TasstyResponse<List<Menu>>> = flow{
-//        val cacheKey = "${META_KEY_MENU_SUGGESTED}_page_$page"
-//        val (cachedData, cachedMeta) = cache.getWithMeta(cacheKey)
-//        if (cachedData.isNotEmpty()) {
-//            val menus = cachedData.map { menuDto -> menuDto.toDomain() }
-//            emit(
-//                TasstyResponse.Success(
-//                    data = menus,
-//                    meta = cachedMeta ?: Meta(400, "error", "Cache Empty", null)
-//                )
-//            )
-//        }
-//
-//        val shouldFetch = cachedData.isEmpty() || fetchFromRemote
-//        if (shouldFetch) {
-//            emit(TasstyResponse.Loading())
-//
-//            when ( val result = remoteDataSource.getSuggestedMenus(page= page, limit = 10)) {
-//                is TasstyResponse.Success -> {
-//                    cache.saveMenus(cacheKey, result.data ?: emptyList())
-//                    cache.saveMeta(cacheKey, result.meta)
-//
-//                    val menus = result.data?.map { menuDto -> menuDto.toDomain() }
-//                    emit(TasstyResponse.Success(menus, result.meta))
-//                }
-//
-//                is TasstyResponse.Error -> emit(result)
-//                else -> {}
-//            }
-//        }
-//    }.flowOn(Dispatchers.IO)
 
     override suspend fun runDatabaseMaintenance() {
         withContext(Dispatchers.IO){

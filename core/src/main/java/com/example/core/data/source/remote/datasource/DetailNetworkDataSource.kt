@@ -26,9 +26,9 @@ class DetailNetworkDataSource @Inject constructor(
         }
     }
 
-    suspend fun getDetailBestSellerMenu(restId: String) : TasstyResponse<List<MenuDto>>{
+    suspend fun getDetailBestSellerMenu(restId: String,query:String) : TasstyResponse<List<MenuDto>>{
         return safeApiCall {
-            service.getDetailBestSellerMenu(restId = restId)
+            service.getDetailBestSellerMenu(restId = restId,query =query)
         }
     }
 

@@ -44,7 +44,7 @@ class AppSessionDataStore @Inject constructor(
         val POINTS = intPreferencesKey("points")
         val MEMBERSHIP_TIER = stringPreferencesKey("membership_tier")
 
-        // Tokens
+        // Authentication Tokens
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val STREAM_TOKEN = stringPreferencesKey("stream_token")
@@ -58,7 +58,10 @@ class AppSessionDataStore @Inject constructor(
         } else null
     }
 
-    private fun MutablePreferences.setSecure(key: Preferences.Key<String>, value: String?) {
+    private fun MutablePreferences.setSecure(
+        key: Preferences.Key<String>,
+        value: String?
+    ) {
         if (value != null) {
             this[key] = securePrefs.encrypt(value)
         } else {
@@ -66,13 +69,16 @@ class AppSessionDataStore @Inject constructor(
         }
     }
 
-    // Mengambil Flow AppSession
-    val appSession: Flow<AppSession> = dataStore.data.map { preferences ->
-        mapToAppSession(preferences)
-    }
+    // Observe the application session as a Flow
+    val appSession: Flow<AppSession> = dataStore.data
+        .map { preferences ->
+            mapToAppSession(preferences)
+        }
 
     private fun mapToAppSession(preferences: Preferences): AppSession {
-        val stepString = preferences[PreferencesKeys.REGISTRATION_STEP] ?: RegistrationStep.NONE.name
+        val stepString = preferences[PreferencesKeys.REGISTRATION_STEP]
+            ?: RegistrationStep.NONE.name
+
         val step = try {
             RegistrationStep.valueOf(stepString)
         } catch (e: IllegalArgumentException) {
@@ -108,40 +114,64 @@ class AppSessionDataStore @Inject constructor(
         )
     }
 
-    // Fungsi update tetap satu pintu, tapi datanya sudah terkelompok rapi
+    // Update the application session through a single entry point while keeping its data organized
     suspend fun updateAppSession(transform: (AppSession) -> AppSession) {
         dataStore.edit { preferences ->
             val currentSession = mapToAppSession(preferences)
             val newSession = transform(currentSession)
 
-            // Simpan AppSettings
-            preferences[PreferencesKeys.IS_DARK_MODE] = newSession.appSettings.isDarkMode
-            preferences[PreferencesKeys.IS_BOARDING] = newSession.appSettings.isBoardingCompleted
-            preferences[PreferencesKeys.IS_LOGGED_IN] = newSession.appSettings.isLoggedIn
-            preferences[PreferencesKeys.IS_VERIFIED] = newSession.appSettings.isVerified
-            preferences[PreferencesKeys.REGISTRATION_STEP] = newSession.appSettings.registrationStep.name
-            preferences[PreferencesKeys.HAS_COMPLETED_SETUP] = newSession.appSettings.hasCompletedSetup
+            // Save App Settings
+            preferences[PreferencesKeys.IS_DARK_MODE] =
+                newSession.appSettings.isDarkMode
+            preferences[PreferencesKeys.IS_BOARDING] =
+                newSession.appSettings.isBoardingCompleted
+            preferences[PreferencesKeys.IS_LOGGED_IN] =
+                newSession.appSettings.isLoggedIn
+            preferences[PreferencesKeys.IS_VERIFIED] =
+                newSession.appSettings.isVerified
+            preferences[PreferencesKeys.REGISTRATION_STEP] =
+                newSession.appSettings.registrationStep.name
+            preferences[PreferencesKeys.HAS_COMPLETED_SETUP] =
+                newSession.appSettings.hasCompletedSetup
 
-            // Simpan UserProfile (Termasuk Poin & Tier)
+            // Save User Profile, including points and membership tier
             preferences[PreferencesKeys.ROLE] = newSession.user.role ?: ""
             preferences[PreferencesKeys.EMAIL] = newSession.user.email ?: ""
             preferences[PreferencesKeys.NAME] = newSession.user.name ?: ""
             preferences[PreferencesKeys.PHONE] = newSession.user.phone ?: ""
-            preferences[PreferencesKeys.PROFILE_IMAGE] = newSession.user.profileImage ?: ""
-            preferences[PreferencesKeys.ADDRESS_NAME] = newSession.user.addressName ?: ""
+            preferences[PreferencesKeys.PROFILE_IMAGE] =
+                newSession.user.profileImage ?: ""
+            preferences[PreferencesKeys.ADDRESS_NAME] =
+                newSession.user.addressName ?: ""
             preferences[PreferencesKeys.POINTS] = newSession.user.points
-            preferences[PreferencesKeys.MEMBERSHIP_TIER] = newSession.user.membershipTier
+            preferences[PreferencesKeys.MEMBERSHIP_TIER] =
+                newSession.user.membershipTier
 
-            // Simpan Secure Data & Tokens
-            preferences.setSecure(PreferencesKeys.USER_ID, newSession.user.userId)
-            preferences.setSecure(PreferencesKeys.ACCESS_TOKEN, newSession.tokens.accessToken)
-            preferences.setSecure(PreferencesKeys.REFRESH_TOKEN, newSession.tokens.refreshToken)
-            preferences.setSecure(PreferencesKeys.STREAM_TOKEN, newSession.tokens.streamToken)
-            preferences.setSecure(PreferencesKeys.FIREBASE_TOKEN, newSession.tokens.firebaseToken)
+            // Save encrypted user ID and authentication tokens
+            preferences.setSecure(
+                PreferencesKeys.USER_ID,
+                newSession.user.userId
+            )
+            preferences.setSecure(
+                PreferencesKeys.ACCESS_TOKEN,
+                newSession.tokens.accessToken
+            )
+            preferences.setSecure(
+                PreferencesKeys.REFRESH_TOKEN,
+                newSession.tokens.refreshToken
+            )
+            preferences.setSecure(
+                PreferencesKeys.STREAM_TOKEN,
+                newSession.tokens.streamToken
+            )
+            preferences.setSecure(
+                PreferencesKeys.FIREBASE_TOKEN,
+                newSession.tokens.firebaseToken
+            )
         }
     }
 
-    // Fungsi Logout (Menghapus seluruh sesi termasuk poin & tier)
+    // Log out by removing all session data, including points and membership tier
     suspend fun logout() {
         dataStore.edit { preferences ->
             val keysToRemove = listOf(
@@ -170,91 +200,3 @@ class AppSessionDataStore @Inject constructor(
         }
     }
 }
-
-//    val authStatus: Flow<AuthStatus> = dataStore.data.map { preferences ->
-//        mapToAuthStatus(preferences)
-//    }
-
-//    private fun mapToAuthStatus(preferences: Preferences): AuthStatus {
-//        val stepString = preferences[PreferencesKeys.REGISTRATION_STEP] ?: RegistrationStep.NONE.name
-//        val step = try {
-//            RegistrationStep.valueOf(stepString)
-//        } catch (e: IllegalArgumentException) {
-//            RegistrationStep.NONE
-//        }
-//
-//        return AuthStatus(
-//            isDarkMode = preferences[PreferencesKeys.IS_DARK_MODE] ?: false,
-//            isBoardingCompleted = preferences[PreferencesKeys.IS_BOARDING] ?: false,
-//            isLoggedIn = preferences[PreferencesKeys.IS_LOGGED_IN] ?: false,
-//            registrationStep = step,
-//            isVerified = preferences[PreferencesKeys.IS_VERIFIED] ?: false,
-//            hasCompletedSetup = preferences[PreferencesKeys.HAS_COMPLETED_SETUP] ?: false,
-//
-//            role = preferences[PreferencesKeys.ROLE],
-//            email = preferences[PreferencesKeys.EMAIL],
-//            name = preferences[PreferencesKeys.NAME],
-//            phone = preferences[PreferencesKeys.PHONE],
-//            profileImage = preferences[PreferencesKeys.PROFILE_IMAGE],
-//            addressName = preferences[PreferencesKeys.ADDRESS_NAME],
-//
-//            userId = preferences.getSecure(PreferencesKeys.USER_ID),
-//            accessToken = preferences.getSecure(PreferencesKeys.ACCESS_TOKEN),
-//            refreshToken = preferences.getSecure(PreferencesKeys.REFRESH_TOKEN),
-//            streamToken =preferences.getSecure(PreferencesKeys.STREAM_TOKEN),
-//            firebaseToken = preferences.getSecure(PreferencesKeys.FIREBASE_TOKEN),
-//        )
-//    }
-//
-//    suspend fun updateAuthStatus(transform: (AuthStatus) -> AuthStatus) {
-//        dataStore.edit { preferences ->
-//            val currentStatus = mapToAuthStatus(preferences)
-//            val newStatus = transform(currentStatus)
-//
-//            preferences[PreferencesKeys.IS_DARK_MODE] = newStatus.isDarkMode
-//            preferences[PreferencesKeys.IS_BOARDING] = newStatus.isBoardingCompleted
-//            preferences[PreferencesKeys.IS_LOGGED_IN] = newStatus.isLoggedIn
-//            preferences[PreferencesKeys.IS_VERIFIED] = newStatus.isVerified
-//            preferences[PreferencesKeys.REGISTRATION_STEP] = newStatus.registrationStep.name
-//            preferences[PreferencesKeys.HAS_COMPLETED_SETUP] = newStatus.hasCompletedSetup
-//
-//            preferences[PreferencesKeys.ROLE] = newStatus.role ?: ""
-//            preferences[PreferencesKeys.EMAIL] = newStatus.email ?: ""
-//            preferences[PreferencesKeys.NAME] = newStatus.name ?: ""
-//            preferences[PreferencesKeys.PHONE] = newStatus.phone ?: ""
-//            preferences[PreferencesKeys.PROFILE_IMAGE] = newStatus.profileImage ?: ""
-//            preferences[PreferencesKeys.ADDRESS_NAME] = newStatus.addressName ?: ""
-//
-//            preferences.setSecure(PreferencesKeys.USER_ID, newStatus.userId)
-//            preferences.setSecure(PreferencesKeys.ACCESS_TOKEN, newStatus.accessToken)
-//            preferences.setSecure(PreferencesKeys.REFRESH_TOKEN, newStatus.refreshToken)
-//            preferences.setSecure(PreferencesKeys.STREAM_TOKEN, newStatus.streamToken)
-//            preferences.setSecure(PreferencesKeys.FIREBASE_TOKEN, newStatus.firebaseToken)
-//        }
-//    }
-//
-//    suspend fun logout() {
-//        dataStore.edit { preferences ->
-//            val keysToRemove = listOf(
-//                PreferencesKeys.IS_LOGGED_IN,
-//                PreferencesKeys.REGISTRATION_STEP,
-//                PreferencesKeys.IS_VERIFIED,
-//                PreferencesKeys.HAS_COMPLETED_SETUP,
-//                PreferencesKeys.USER_ID,
-//                PreferencesKeys.ROLE,
-//                PreferencesKeys.EMAIL,
-//                PreferencesKeys.PROFILE_IMAGE,
-//                PreferencesKeys.NAME,
-//                PreferencesKeys.PHONE,
-//                PreferencesKeys.ADDRESS_NAME,
-//                PreferencesKeys.ACCESS_TOKEN,
-//                PreferencesKeys.REFRESH_TOKEN,
-//                PreferencesKeys.STREAM_TOKEN,
-//                PreferencesKeys.FIREBASE_TOKEN
-//            )
-//
-//            keysToRemove.forEach { key ->
-//                preferences.remove(key)
-//            }
-//        }
-//    }

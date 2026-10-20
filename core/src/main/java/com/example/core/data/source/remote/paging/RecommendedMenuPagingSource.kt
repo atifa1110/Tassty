@@ -2,32 +2,34 @@ package com.example.core.data.source.remote.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import androidx.room.util.query
 import com.example.core.data.model.MenuDto
 import com.example.core.data.source.remote.datasource.MenuNetworkDataSource
 import com.example.core.data.source.remote.network.TasstyResponse
 
 class RecommendedMenuPagingSource(
-    private val remoteDataSource: MenuNetworkDataSource
+    private val remoteDataSource: MenuNetworkDataSource,
+    private val query: String,
 ) : PagingSource<Int, MenuDto>() {
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, MenuDto> {
         return try {
-            val position = params.key ?: 1
+            val page = params.key ?: 1
             val limit = params.loadSize
 
-            if (position > 1) {
+            if (page > 1) {
                 kotlinx.coroutines.delay(1000)
             }
 
-            val response = remoteDataSource.getRecommendedMenus(page = position, limit = limit)
+            val response = remoteDataSource.getRecommendedMenus(query= query ,page = page, limit = limit)
 
             when (response) {
                 is TasstyResponse.Success -> {
                     val data = response.data ?: emptyList()
                     LoadResult.Page(
                         data = data,
-                        prevKey = if (position == 1) null else position - 1,
-                        nextKey = if (data.isEmpty()) null else position + 1
+                        prevKey = if (page == 1) null else page - 1,
+                        nextKey = if (data.isEmpty()) null else page + 1
                     )
                 }
                 is TasstyResponse.Error -> {

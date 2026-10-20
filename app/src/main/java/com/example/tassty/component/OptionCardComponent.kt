@@ -1,5 +1,7 @@
 package com.example.tassty.component
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,26 +13,37 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.core.ui.mapper.FilterCategory
 import com.example.core.ui.model.FilterOptionUi
+import com.example.core.ui.model.SearchItemUiModel
 import com.example.tassty.R
-import com.example.tassty.model.ChipFilterOption
 import com.example.tassty.model.FilterUiMapper
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.LocalCustomTypography
+import com.example.tassty.ui.theme.Neutral20
 import com.example.tassty.ui.theme.Neutral40
 import com.example.tassty.ui.theme.Orange500
+import com.example.tassty.ui.theme.TasstyTheme
 import kotlin.collections.forEach
 
 @Composable
@@ -65,72 +78,120 @@ fun ChipFilterSection(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ChipSearchSection(
+fun SearchKeywordSection(
     title: String,
-    options: List<ChipFilterOption>,
-    selected: Boolean
+    items: List<SearchItemUiModel>,
+    maxVisibleItems: Int = Int.MAX_VALUE,
+    onItemClick: (String) -> Unit,
+    onExpandClick: (() -> Unit)? = null
 ) {
-    Column(modifier = Modifier.padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        HeaderListBlackTitle(title = title)
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+    if (items.isNotEmpty()) {
+        val displayedItems = items.take(maxVisibleItems)
+        val hasMoreItems = items.size > maxVisibleItems
+
+        Column(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            options.forEach { option ->
-                CustomSearchChip(
-                    label = option.label,
-                    icon = option.iconId?:0,
-                    selected = selected,
-                    onClick = {}
-                )
+            HeaderListBlackTitle(title = title)
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                displayedItems.forEach { item ->
+                    AssistChip(
+                        shape = CircleShape,
+                        onClick = { onItemClick(item.keyword) },
+                        label = {
+                            Text(
+                                modifier = Modifier.padding(vertical = 12.dp),
+                                text = item.keyword,
+                                color = if (item.isSelected) LocalCustomColors.current.headerText
+                                else LocalCustomColors.current.text,
+                                style = LocalCustomTypography.current.bodyMediumMedium,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.history),
+                                contentDescription = null,
+                                tint = if (item.isSelected) Orange500
+                                else LocalCustomColors.current.text,
+                                modifier = Modifier
+                                    .padding(start = 4.dp, top = 4.dp, bottom = 4.dp)
+                                    .size(20.dp)
+                            )
+                        },
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = if (item.isSelected) LocalCustomColors.current.selectedOrangeBackground
+                            else LocalCustomColors.current.cardBackground
+                        ),
+                        border = AssistChipDefaults.assistChipBorder(
+                            enabled = true,
+                            borderWidth = 1.dp,
+                            borderColor = if (item.isSelected) LocalCustomColors.current.selectedOrangeStroke
+                            else Color.Transparent
+                        )
+                    )
+                }
+
+                if (hasMoreItems) {
+                    Surface(
+                        shape = CircleShape,
+                        onClick = { onExpandClick?.invoke() },
+                        color = LocalCustomColors.current.selectedOrangeBackground,
+                        border = BorderStroke(1.dp, LocalCustomColors.current.selectedOrangeStroke),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.arrow_down),
+                                contentDescription = "Show more",
+                                tint = Orange500,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-fun ChipSearchExpandSection(
-    title: String,
-    options: List<ChipFilterOption>
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val maxVisible = 5
+fun ShimmerListSearchChip() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Spacer(
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth(0.4f)
+                .height(14.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .shimmerLoadingAnimation()
+        )
 
-    Column(modifier = Modifier.padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HeaderListBlackTitle(title = title)
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+        FlowRow(modifier = Modifier
+                .fillMaxWidth().padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val visibleOptions = if (expanded || options.size <= 5) {
-                options
-            } else {
-                options.take(maxVisible - 1)
-            }
+            val chipWidths = listOf(100.dp, 100.dp, 120.dp, 100.dp, 100.dp)
 
-            visibleOptions.forEach { option ->
-                CustomSearchChip(
-                    label = option.label,
-                    icon = option.iconId ?: 0,
-                    selected = true,
-                    onClick = {}
+            chipWidths.forEach { itemWidth ->
+                Spacer(
+                    modifier = Modifier
+                        .width(itemWidth)
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .shimmerLoadingAnimation()
                 )
             }
-
-            if (!expanded && options.size > maxVisible) {
-                CustomSearchChip(
-                    label = "",
-                    icon = R.drawable.arrow_down,
-                    selected = true,
-                    onClick = { expanded = true }
-                )
-            }
-
         }
     }
 }
@@ -197,5 +258,15 @@ fun RadioFilterItem(
             ),
             modifier = Modifier.padding(0.dp).size(24.dp)
         )
+    }
+}
+
+@Preview
+@Composable
+fun PreviewOption(){
+    TasstyTheme {
+        Column (modifier = Modifier.background(LocalCustomColors.current.background)){
+            ShimmerListSearchChip()
+        }
     }
 }

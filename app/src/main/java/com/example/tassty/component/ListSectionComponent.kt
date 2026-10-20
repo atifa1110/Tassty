@@ -741,18 +741,21 @@ fun LazyListScope.filterListSection(
     onNavigateToDetail: (String) -> Unit
 ){
     val items = resource.data.orEmpty()
+
     when{
-        resource.isLoading || resource.data ==null ->{
+        resource.isLoading || resource.data == null -> {
             items(count = 4){
                 Column(Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)){
                     ShimmerRestaurantLargeListCard()
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(12.dp)
+                    )
                 }
             }
         }
-        resource.errorMessage!=null->{
+
+        resource.errorMessage != null->{
             item {
                 EmptySearchContent()
             }

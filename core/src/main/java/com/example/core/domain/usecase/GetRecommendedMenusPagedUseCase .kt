@@ -17,8 +17,8 @@ class GetRecommendedMenusPagedUseCase @Inject constructor(
     private val collectionRepository: CollectionRepository,
     @ApplicationScope private val applicationScope: CoroutineScope
 ) {
-    operator fun invoke(): Flow<PagingData<Menu>> {
-        val pagedMenuFlow = repository.getRecommendedMenusPaged()
+    operator fun invoke(query: String): Flow<PagingData<Menu>> {
+        val pagedMenuFlow = repository.getRecommendedMenusPaged(query)
             .cachedIn(applicationScope)
 
         val favoriteIdsFlow = collectionRepository.observeFavoriteMenuIds()

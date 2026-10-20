@@ -102,8 +102,8 @@ fun CustomBottomSheet(
             Box(Modifier
                 .offset(y = offsetY)
                 .fillMaxWidth()
-                .wrapContentHeight()
-                .padding(top = 24.dp),
+                .heightIn(max = screenHeight * 0.65f)
+                .wrapContentHeight(),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 content()

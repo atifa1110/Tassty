@@ -10,7 +10,7 @@ interface SearchLocationApiService {
     @GET("search")
     suspend fun searchRestaurants(
         @Query("query") keyword: String,
-        @Query("min_rating") minRating: String?,
+        @Query("min_rating") minRating: Double?,
         @Query("price_range") priceRange: String?,
         @Query("mode") mode: String?,
         @Query("cuisine") cuisineId: String?,

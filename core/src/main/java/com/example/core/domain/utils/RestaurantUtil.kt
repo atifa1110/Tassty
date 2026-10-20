@@ -2,7 +2,6 @@ package com.example.core.domain.utils
 
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -48,9 +47,9 @@ data class DateTimeDisplay(
     val localDate: LocalDate
 )
 
-data class RestaurantSearchFilter(
+data class SearchFilter(
     val keyword: String? = null,
-    val minRating: String? = null,
+    val minRating: Double? = null,
     val priceRange: String? = null,
     val mode: String? = null,
     val cuisineId: String? = null,

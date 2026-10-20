@@ -18,7 +18,7 @@ class SecurePreferences @Inject constructor(
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
 
-    private val aead: Aead = AndroidKeysetManager.Builder()
+    private val androidKey: Aead = AndroidKeysetManager.Builder()
         .withSharedPref(context, "tink_keyset", "tink_prefs")
         .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
         .withMasterKeyUri("android-keystore://${masterKey}")
@@ -28,7 +28,7 @@ class SecurePreferences @Inject constructor(
 
     fun encrypt(value: String): String {
         return try {
-            val ciphertext = aead.encrypt(value.toByteArray(), null)
+            val ciphertext = androidKey.encrypt(value.toByteArray(), null)
             Base64.encodeToString(ciphertext, Base64.DEFAULT)
         } catch (e: Exception) {
             value
@@ -38,7 +38,7 @@ class SecurePreferences @Inject constructor(
     fun decrypt(value: String): String {
         return try {
             val decoded = Base64.decode(value, Base64.DEFAULT)
-            String(aead.decrypt(decoded, null))
+            String(androidKey.decrypt(decoded, null))
         } catch (e: Exception) {
             ""
         }

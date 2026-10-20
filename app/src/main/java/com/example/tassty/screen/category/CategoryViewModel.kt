@@ -3,9 +3,10 @@ package com.example.tassty.screen.category
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.data.source.remote.network.Resource
 import com.example.core.domain.usecase.GetFilterOptionsUseCase
 import com.example.core.domain.usecase.GetSearchRestaurantsByCategoryUseCase
-import com.example.core.domain.utils.RestaurantSearchFilter
+import com.example.core.domain.utils.SearchFilter
 import com.example.core.utils.mapToResource
 import com.example.core.utils.FilterManager
 import com.example.core.ui.mapper.FilterCategory
@@ -13,19 +14,25 @@ import com.example.core.ui.mapper.toUiModel
 import com.example.tassty.model.mapToActiveFilters
 import com.example.tassty.navigation.CategoryDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
+import kotlin.collections.map
 
 @HiltViewModel
 class CategoryViewModel @Inject constructor(
@@ -39,30 +46,51 @@ class CategoryViewModel @Inject constructor(
 
     private val _internalState = MutableStateFlow(CategoryInternalState())
 
-    private val filterFlow = getFilterOptionsUseCase().map {
-        it.mapToResource { data ->
+    /**
+     * - Master filter options are mapped and combined with the current filter selection state (`filterData`).
+     * - The `isSelected` status is now directly handled here (reactive stream),
+     * - keeping the `uiState` clean from mapping or re-mapping selection states.
+     */
+    private val filterStateFlow = combine(
+        getFilterOptionsUseCase(),
+        filterData
+    ) { resource, currentFilterData ->
+        resource.mapToResource { data ->
+            val selectedMap = currentFilterData.selected
             FilterState(
-                sortList = data.sortOptions.map { it.toUiModel(FilterCategory.SORT) },
-                priceRanges = data.priceRangeOptions.map { it.toUiModel(FilterCategory.PRICE) },
-                ratingsOptions = data.ratingOptions.map { it.toUiModel(FilterCategory.RATING) },
-                modesOptions = data.modeOptions.map { it.toUiModel(FilterCategory.MODE) },
-                cuisineOptions = data.cuisineOptions.map { it.toUiModel(FilterCategory.CUISINE) }
+                sortList = data.sortOptions.map { sort ->
+                    sort.toUiModel(FilterCategory.SORT).copy(isSelected = sort.key == selectedMap[FilterCategory.SORT])
+                },
+                priceRanges = data.priceRangeOptions.map { price ->
+                    price.toUiModel(FilterCategory.PRICE).copy(isSelected = price.key == selectedMap[FilterCategory.PRICE])
+                },
+                ratingsOptions = data.ratingOptions.map { rating ->
+                    rating.toUiModel(FilterCategory.RATING).copy(isSelected = rating.key == selectedMap[FilterCategory.RATING])
+                },
+                modesOptions = data.modeOptions.map { mode ->
+                    mode.toUiModel(FilterCategory.MODE).copy(isSelected = mode.key == selectedMap[FilterCategory.MODE])
+                },
+                cuisineOptions = data.cuisineOptions.map { cuisine ->
+                    cuisine.toUiModel(FilterCategory.CUISINE).copy(isSelected = cuisine.key == selectedMap[FilterCategory.CUISINE])
+                }
             )
         }
-    }
+    }.flowOn(Dispatchers.Default)
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    private val restaurantFlow = combine(
-        _internalState.map { it.query }.distinctUntilChanged().debounce { if (it.isNotEmpty()) 800L else 0L },
-        filterData
-    ) { query, filters ->
-        RestaurantSearchFilter(
-            keyword = query.ifEmpty { "" },
-            sorting = filters.applied[FilterCategory.SORT],
-            priceRange = filters.applied[FilterCategory.PRICE],
-            minRating = filters.applied[FilterCategory.RATING],
-            mode = filters.applied[FilterCategory.MODE],
-            cuisineId = filters.applied[FilterCategory.CUISINE]
+    private val searchResultFlow = combine(
+        _internalState.map { it.query }
+            .distinctUntilChanged()
+            .debounce { query -> if (query.isNotEmpty()) 800L else 0L },
+        filterData.map { it.applied }.distinctUntilChanged()
+    ) { query, appliedFilters ->
+        SearchFilter(
+            keyword = query,
+            sorting = appliedFilters[FilterCategory.SORT],
+            priceRange = appliedFilters[FilterCategory.PRICE],
+            minRating = appliedFilters[FilterCategory.RATING]?.toDouble(),
+            mode = appliedFilters[FilterCategory.MODE],
+            cuisineId = appliedFilters[FilterCategory.CUISINE]
         )
     }.flatMapLatest { finalFilter ->
         getSearchRestaurantsByCategoryUseCase(id, finalFilter)
@@ -75,36 +103,23 @@ class CategoryViewModel @Inject constructor(
 
     val uiState: StateFlow<CategoryUiState> = combine(
         _internalState,
-        filterFlow,
+        filterStateFlow,
         filterData,
-        restaurantFlow
+        searchResultFlow
     ) { internal, filterMaster, filterData, restaurant ->
-
-        val data = filterMaster.data ?: return@combine CategoryUiState(
-            query = internal.query,
-            restaurants = restaurant,
-            activeFilters = emptyList()
-        )
-
-        val sortedList = data.sortList.map { it.copy(isSelected = it.key == filterData.selected[FilterCategory.SORT]) }
-        val priceList = data.priceRanges.map { it.copy(isSelected = it.key == filterData.selected[FilterCategory.PRICE]) }
-        val ratingList = data.ratingsOptions.map { it.copy(isSelected = it.key == filterData.selected[FilterCategory.RATING]) }
-        val modeList = data.modesOptions.map { it.copy(isSelected = it.key == filterData.selected[FilterCategory.MODE]) }
-        val cuisineList = data.cuisineOptions.map { it.copy(isSelected = it.key == filterData.selected[FilterCategory.CUISINE]) }
-
+        val data = filterMaster.data ?: return@combine CategoryUiState()
         CategoryUiState(
             query = internal.query,
-            sortList = sortedList,
-            priceRanges = priceList,
-            ratingsOptions = ratingList,
-            modesOptions = modeList,
-            cuisineOptions = cuisineList,
+            sortList = data.sortList,
+            priceRanges = data.priceRanges,
+            ratingsOptions = data.ratingsOptions,
+            modesOptions = data.modesOptions,
+            cuisineOptions = data.cuisineOptions,
             activeFilters = mapToActiveFilters(filterData, data),
             restaurants = restaurant,
             isFilterSheetVisible = internal.isFilterSheetVisible,
             isSortSheetVisible = internal.isSortSheetVisible
         )
-
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -129,7 +144,16 @@ class CategoryViewModel @Inject constructor(
                 resetFilters()
                 _internalState.update { it.copy(isFilterSheetVisible = false) }
             }
-            is CategoryEvent.ResetSort -> resetSort()
+            is CategoryEvent.ResetSort -> {
+                resetSort()
+                _internalState.update { it.copy(isSortSheetVisible = false) }
+            }
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        resetFilters()
+        resetSort()
     }
 }

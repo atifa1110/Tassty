@@ -16,6 +16,8 @@ import javax.inject.Singleton
 private const val AUTH_PREFERENCES_SECURE_NAME = "secure_auth_preferences"
 private const val LOCATION_PREFERENCES_NAME = "secure_location_preferences"
 
+private const val SEARCH_PREFERENCES_NAME = "search_location_preferences"
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatastoreModule {
@@ -32,6 +34,15 @@ object DatastoreModule {
     fun provideAuthDataStore(@ApplicationContext context: Context): DataStore<Preferences> {
         return PreferenceDataStoreFactory.create(
             produceFile = { context.preferencesDataStoreFile(AUTH_PREFERENCES_SECURE_NAME) }
+        )
+    }
+
+    @SearchDataStore
+    @Provides
+    @Singleton
+    fun provideSearchDataStore(@ApplicationContext context: Context): DataStore<Preferences> {
+        return PreferenceDataStoreFactory.create(
+            produceFile = { context.preferencesDataStoreFile(SEARCH_PREFERENCES_NAME) }
         )
     }
 

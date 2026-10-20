@@ -8,14 +8,13 @@ import com.example.core.ui.model.FilterOptionUi
 import com.example.core.ui.model.MenuUiModel
 import com.example.core.ui.model.RestaurantMenuUiModel
 import com.example.core.ui.model.RestaurantUiModel
-import com.example.tassty.model.ChipFilterOption
-import com.example.tassty.util.UserData
+import com.example.core.ui.model.SearchItemUiModel
 import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 data class SearchUiState(
-    val history: Resource<List<ChipFilterOption>> = Resource(data = UserData.historyOptions),
-    val popular: Resource<List<ChipFilterOption>> = Resource(data = UserData.popularOptions),
+    val history: List<SearchItemUiModel> = emptyList(),
+    val popular: Resource<ImmutableList<SearchItemUiModel>> = Resource(),
     val categories: Resource<ImmutableList<CategoryUiModel>> = Resource(),
     val restaurants: Resource<ImmutableList<RestaurantUiModel>> = Resource(),
     val menus: Resource<ImmutableList<MenuUiModel>> = Resource(),
@@ -43,8 +42,8 @@ data class SearchInternalState(
 )
 
 data class SearchContent(
-    val history: Resource<List<ChipFilterOption>> = Resource(data = UserData.historyOptions),
-    val popular: Resource<List<ChipFilterOption>> = Resource(data = UserData.popularOptions),
+    val history: List<SearchItemUiModel> = emptyList(),
+    val popular: Resource<ImmutableList<SearchItemUiModel>> = Resource(),
     val categories: Resource<ImmutableList<CategoryUiModel>> = Resource(),
     val restaurants: Resource<ImmutableList<RestaurantUiModel>> = Resource(),
     val menus: Resource<ImmutableList<MenuUiModel>> = Resource(),
@@ -68,4 +67,7 @@ sealed interface SearchEvent {
 
     object ResetSort: SearchEvent
     object ApplyFilters : SearchEvent
+
+    object ExpandPopular: SearchEvent
+    data class SelectCategory(val cuisineId: String) : SearchEvent
 }

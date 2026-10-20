@@ -16,9 +16,9 @@ class GetDetailBestSellerMenuUseCase @Inject constructor(
     private val detailRepository: DetailRepository,
     private val collectionRepository: CollectionRepository
 ) {
-    operator fun invoke(restaurantId: String): Flow<TasstyResponse<List<Menu>>> {
+    operator fun invoke(restaurantId: String,query:String): Flow<TasstyResponse<List<Menu>>> {
         return combine(
-            detailRepository.getDetailBestSellerMenu(restaurantId),
+            detailRepository.getDetailBestSellerMenu(restaurantId,query),
             detailRepository.getDetailRestaurant(restaurantId),
             collectionRepository.observeFavoriteMenuIds()
         ) { menuRes, restoRes, favIds ->

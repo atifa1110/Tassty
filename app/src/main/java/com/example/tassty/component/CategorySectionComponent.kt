@@ -25,7 +25,8 @@ import com.example.tassty.util.RestaurantPreviewData
 
 @Composable
 fun CategoryList(
-    categories: List<CategoryUiModel>
+    categories: List<CategoryUiModel>,
+    onCategoryClick:(String) -> Unit
 ){
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -39,7 +40,7 @@ fun CategoryList(
         Spacer(Modifier.height(12.dp))
         CategoryStaggeredList(
             categories = categories,
-            onCategoryClick = {}
+            onCategoryClick = onCategoryClick
         )
     }
 }
@@ -47,7 +48,7 @@ fun CategoryList(
 @Composable
 fun CategoryStaggeredList(
     categories: List<CategoryUiModel>,
-    onCategoryClick: (CategoryUiModel) -> Unit
+    onCategoryClick: (String) -> Unit
 ) {
     val rows = categories.chunked(2)
     val middleIndex = rows.size / 2
@@ -68,14 +69,14 @@ fun CategoryStaggeredList(
                 FoodCategoryCard(
                     category = pair[0],
                     isSelected = false,
-                    onCardClick = { onCategoryClick(pair[0]) }
+                    onCardClick = { onCategoryClick(pair[0].id) }
                 )
 
                 if (pair.size > 1) {
                     FoodCategoryCard(
                         category = pair[1],
                         isSelected = false,
-                        onCardClick = { onCategoryClick(pair[1]) },
+                        onCardClick = { onCategoryClick(pair[1].id) },
                         modifier = Modifier.offset(x = 28.dp)
                     )
                 }
@@ -119,6 +120,7 @@ fun ShimmerCategoryStaggeredList() {
 @Composable
 fun PreviewCategoryList() {
     CategoryList(
-        categories = RestaurantPreviewData.categoriesUiModel
+        categories = RestaurantPreviewData.categoriesUiModel,
+        onCategoryClick = {}
     )
 }

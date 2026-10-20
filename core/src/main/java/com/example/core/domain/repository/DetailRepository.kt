@@ -13,7 +13,7 @@ interface DetailRepository {
 
     fun getDetailRoute(restId: String): Flow<TasstyResponse<Route>>
 
-    fun getDetailBestSellerMenu(restId:String): Flow<TasstyResponse<List<Menu>>>
+    fun getDetailBestSellerMenu(restId:String,query:String): Flow<TasstyResponse<List<Menu>>>
 
     fun getDetailRecommendedMenu(restId:String): Flow<TasstyResponse<List<Menu>>>
 

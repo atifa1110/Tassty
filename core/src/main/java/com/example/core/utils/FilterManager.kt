@@ -21,7 +21,8 @@ interface FilterManager {
     fun resetSort()
 }
 
-class FilterManagerImpl @Inject constructor() : FilterManager {
+class FilterManagerImpl @Inject constructor(
+) : FilterManager {
     private val _state = MutableStateFlow(FilterDataState())
     override val filterData = _state.asStateFlow()
 
@@ -31,15 +32,7 @@ class FilterManagerImpl @Inject constructor() : FilterManager {
             val newVal = if (isSame) null else optionKey
 
             val newSelected = current.selected + (category to newVal)
-
-            if (category == FilterCategory.SORT) {
-                current.copy(
-                    selected = newSelected,
-                    applied = current.applied + (FilterCategory.SORT to newVal)
-                )
-            } else {
-                current.copy(selected = newSelected)
-            }
+            current.copy(selected = newSelected)
         }
     }
 

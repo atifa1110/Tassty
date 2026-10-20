@@ -44,10 +44,10 @@ class DetailRepositoryImpl @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-    override fun getDetailBestSellerMenu(restId:String): Flow<TasstyResponse<List<Menu>>> = flow{
+    override fun getDetailBestSellerMenu(restId:String, query:String): Flow<TasstyResponse<List<Menu>>> = flow{
         emit(TasstyResponse.Loading())
 
-        val result = dataSource.getDetailBestSellerMenu(restId)
+        val result = dataSource.getDetailBestSellerMenu(restId,query)
         when (result) {
             is TasstyResponse.Success -> {
                 val menus = result.data?.map { menuDto -> menuDto.toDomain() }

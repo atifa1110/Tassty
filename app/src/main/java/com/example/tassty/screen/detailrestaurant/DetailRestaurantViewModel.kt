@@ -114,7 +114,7 @@ class DetailRestaurantViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val bestSellerFlow = _refreshTrigger.flatMapLatest {
-        getDetailBestSellerMenuUseCase(id)
+        getDetailBestSellerMenuUseCase(id,"")
     }.map { it.toImmutableListState { menu -> menu.toUiModel() } }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()

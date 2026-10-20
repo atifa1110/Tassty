@@ -7,8 +7,6 @@ import com.example.core.ui.mapper.FilterIconKeys
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.CardUserUiModel
 import com.example.core.ui.model.FilterOptionUi
-import com.example.tassty.R
-import com.example.tassty.model.ChipFilterOption
 import kotlinx.collections.immutable.toImmutableList
 
 object UserData {
@@ -35,21 +33,6 @@ object UserData {
         )
     )
     val addresses = addressesDomain.map { it.toUiModel() }.toImmutableList()
-
-    val historyOptions = listOf(
-        ChipFilterOption("Chicken", R.drawable.history),
-        ChipFilterOption("KFC", R.drawable.history),
-        ChipFilterOption("Falafel", R.drawable.history)
-    )
-
-    val popularOptions = listOf(
-        ChipFilterOption("Chicken", R.drawable.history),
-        ChipFilterOption("KFC", R.drawable.history),
-        ChipFilterOption("Janji Jiwa", R.drawable.history),
-        ChipFilterOption("Falafel", R.drawable.history),
-        ChipFilterOption("Banana", R.drawable.history),
-        ChipFilterOption("Flower", R.drawable.history)
-    )
 
     val defaultFilter = listOf(
         FilterOptionUi(

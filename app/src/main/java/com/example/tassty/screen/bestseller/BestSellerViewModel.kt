@@ -20,11 +20,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -59,21 +61,16 @@ class BestSellerViewModel @Inject constructor(
         collections.map { it.copy(isSelected = selectedIds.contains(it.id)) }.toImmutableList()
     }.flowOn(Dispatchers.Default)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private val menusFlow = _internalState
         .map { it.query }
         .distinctUntilChanged()
+        .debounce { query -> if (query.isNotEmpty()) 800L else 0L }
         .flatMapLatest { query ->
-            getDetailBestSellerMenuUseCase(id)
+            getDetailBestSellerMenuUseCase(id, query = query)
                 .map { response ->
-                    response.mapToResource { menus ->
-                        val uiModels = menus.map { it.toUiModel() }
-                        val filtered = if (query.isBlank()) {
-                            uiModels
-                        } else {
-                            uiModels.filter { it.name.contains(query, ignoreCase = true) }
-                        }
-                        filtered.toImmutableList()
+                    response.toImmutableListState { menuDomain ->
+                        menuDomain.toUiModel()
                     }
                 }
         }.flowOn(Dispatchers.Default)

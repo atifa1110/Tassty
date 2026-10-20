@@ -118,7 +118,8 @@ fun CategoryContent(
         containerColor = background
     ){ paddingValues ->
         BoxWithConstraints(modifier = Modifier.padding(paddingValues)
-            .fillMaxSize()) {
+            .fillMaxSize()
+        ) {
             val screenHeight = maxHeight
             LazyColumn(
                 state = scrollState,

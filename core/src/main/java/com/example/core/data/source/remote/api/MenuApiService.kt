@@ -10,6 +10,7 @@ interface MenuApiService {
 
     @GET("menus/recommended")
     suspend fun getRecommendedMenus(
+        @Query("query") query: String,
         @Query("page") page: Int,
         @Query("limit") limit: Int = 10
     ): BaseResponse<List<MenuDto>>

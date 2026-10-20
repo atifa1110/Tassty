@@ -236,7 +236,8 @@ fun VoucherSelectorCard(
 
 @Composable
 fun VoucherLargeCard(
-    voucher : VoucherUiModel
+    voucher : VoucherUiModel,
+    onCardClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.width(320.dp),
@@ -444,7 +445,7 @@ fun PreviewVoucherScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         VoucherCard(voucher = VoucherData.voucherUiModel[0], status = RestaurantStatus.CLOSED)
-        VoucherLargeCard(voucher = VoucherData.voucherUiModel[0])
+        VoucherLargeCard(voucher = VoucherData.voucherUiModel[0], onCardClick = {})
         //VoucherExtraLargeCard(voucher = VoucherData.voucherUiModel[0])
         VoucherSelectorCard(
             voucher = VoucherData.voucherUiModel[0],

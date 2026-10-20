@@ -66,14 +66,11 @@ class RecommendedMenuViewModel @Inject constructor(
     val pagedMenusFlow: Flow<PagingData<MenuUiModel>> = _internalState
         .map { it.query }
         .distinctUntilChanged()
+        .debounce { query -> if (query.isNotEmpty()) 800L else 0L }
         .flatMapLatest { query ->
-            getRecommendedMenusPagedUseCase()
+            getRecommendedMenusPagedUseCase(query = query)
                 .map { pagingData ->
                     pagingData.map { domainModel -> domainModel.toUiModel() }
-                        .filter { uiModel ->
-                            if (query.isBlank()) true
-                            else uiModel.name.contains(query, ignoreCase = true)
-                        }
                 }
         }
         .cachedIn(viewModelScope)

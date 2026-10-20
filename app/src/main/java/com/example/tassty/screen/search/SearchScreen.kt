@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,10 +29,9 @@ import com.example.core.data.source.remote.network.Resource
 import com.example.core.ui.model.CategoryUiModel
 import com.example.core.ui.model.MenuUiModel
 import com.example.core.ui.model.RestaurantUiModel
+import com.example.core.ui.model.SearchItemUiModel
 import com.example.tassty.R
 import com.example.tassty.component.CategoryList
-import com.example.tassty.component.ChipSearchExpandSection
-import com.example.tassty.component.ChipSearchSection
 import com.example.tassty.component.CustomBottomSheet
 import com.example.tassty.component.Divider32
 import com.example.tassty.component.ErrorListState
@@ -41,13 +41,14 @@ import com.example.tassty.component.FoodNameGridCard
 import com.example.tassty.component.HorizontalTitleSection
 import com.example.tassty.component.RestaurantTinyGridCard
 import com.example.tassty.component.SearchBar
+import com.example.tassty.component.SearchKeywordSection
 import com.example.tassty.component.ShimmerCategoryStaggeredList
 import com.example.tassty.component.ShimmerHorizontalTitleButtonSection
+import com.example.tassty.component.ShimmerListSearchChip
 import com.example.tassty.component.ShimmerRestaurantTinyGridCard
 import com.example.tassty.component.SortContent
 import com.example.tassty.component.TopBarButton
 import com.example.tassty.component.filterListSection
-import com.example.tassty.model.ChipFilterOption
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.LocalCustomTypography
 import com.example.tassty.ui.theme.Neutral10
@@ -57,6 +58,7 @@ import com.example.tassty.util.MenuPreviewData
 import com.example.tassty.util.RestaurantPreviewData
 import com.example.tassty.util.UserData
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 fun SearchScreen(
@@ -66,21 +68,25 @@ fun SearchScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isPopularExpanded by viewModel.isPopularExpanded.collectAsState()
 
     SearchRoute(
         context = context,
+        isPopularExpanded = isPopularExpanded,
         uiState = uiState,
+        onExpandClick = {viewModel.onEvent(SearchEvent.ExpandPopular)},
         onQueryChange = {viewModel.onEvent(SearchEvent.ChangeQuery(it))},
         onFilterClick = {viewModel.onEvent(SearchEvent.ShowFilterSheet)},
         onSortClick = {viewModel.onEvent(SearchEvent.ShowSortSheet)},
         onNavigateToDetail = onNavigateToDetail,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onCategoryClick = {viewModel.onEvent(SearchEvent.SelectCategory(it))}
     )
 
     CustomBottomSheet(
         visible = uiState.isFilterSheetVisible,
         dismissOnClickOutside = false,
-        onDismiss = {}
+        onDismiss = {viewModel.onEvent(SearchEvent.ResetFilter)}
     ) {
         FilterContent(
             rupiahPriceRanges = uiState.priceRanges,
@@ -100,7 +106,7 @@ fun SearchScreen(
     ) {
         SortContent(
             sortList = uiState.sortList,
-            onUpdateDraftFilter = {category , key->viewModel.onEvent(SearchEvent.UpdateDraftFilter(category,key))},
+            onUpdateDraftFilter = {category , key-> viewModel.onEvent(SearchEvent.UpdateDraftFilter(category,key))},
             onApplySort = {viewModel.onEvent(SearchEvent.ApplySort)},
             onResetSort = {viewModel.onEvent(SearchEvent.ResetSort)}
         )
@@ -111,12 +117,15 @@ fun SearchScreen(
 @Composable
 fun SearchRoute(
     context: Context,
+    isPopularExpanded : Boolean,
     uiState: SearchUiState,
     onQueryChange: (String) -> Unit,
     onFilterClick: () -> Unit,
     onSortClick: () -> Unit,
+    onExpandClick :() -> Unit,
     onNavigateToDetail:(String) -> Unit,
     onNavigateBack:() -> Unit,
+    onCategoryClick:(String) -> Unit
 ) {
     Scaffold(
         containerColor = LocalCustomColors.current.background,
@@ -195,22 +204,25 @@ fun SearchRoute(
             } else {
                 item(key = "search_history") {
                     Spacer(Modifier.height(16.dp))
-                    ChipListSection(
-                        resource = uiState.history,
-                        onRetry = {}
+                    SearchHistorySection(
+                        historyItems = uiState.history,
+                        onItemClick = onQueryChange
                     )
                 }
                 item(key = "search_popular") {
-                    ChipExpandListSection(
+                    SearchPopularSection(
                         resource = uiState.popular,
-                        onRetry = {}
+                        isPopularExpanded = isPopularExpanded,
+                        onExpandClick = onExpandClick,
+                        onItemClick = onQueryChange
                     )
                     Divider32()
                 }
                 item(key = "category") {
                     CategoryListSection(
                         resource = uiState.categories,
-                        onRetry = {}
+                        onRetry = {},
+                        onCategoryClick = onCategoryClick
                     )
                     Divider32()
                 }
@@ -233,47 +245,59 @@ fun SearchRoute(
 }
 
 @Composable
-fun ChipListSection(
-    resource: Resource<List<ChipFilterOption>>,
-    onRetry: () -> Unit
+fun SearchHistorySection(
+    historyItems: List<SearchItemUiModel>,
+    onItemClick: (String) -> Unit
 ){
-    if(resource.errorMessage!=null){
-        ErrorListState(title = stringResource(R.string.your_search_history),
-            onRetry = onRetry)
-    } else if(resource.data!=null){
-        ChipSearchSection(
+    if(historyItems.isNotEmpty()) {
+        SearchKeywordSection(
             title = stringResource(R.string.your_search_history),
-            options = resource.data?:emptyList(),
-            selected = false
+            items = historyItems,
+            onItemClick = onItemClick,
+            maxVisibleItems = 5
         )
+        Divider32()
     }
 }
 
 @Composable
-fun ChipExpandListSection(
-    resource: Resource<List<ChipFilterOption>>,
-    onRetry: () -> Unit
+fun SearchPopularSection(
+    resource: Resource<ImmutableList<SearchItemUiModel>>,
+    isPopularExpanded: Boolean,
+    onExpandClick :() -> Unit,
+    onItemClick:(String) -> Unit
 ){
-    if(resource.errorMessage!=null){
-        ErrorListState(title = stringResource(R.string.popular_searches),
-            onRetry = onRetry)
-    } else if(resource.data!=null){
-        Divider32()
-        ChipSearchExpandSection(
-            title = stringResource(R.string.popular_searches),
-            options = resource.data?:emptyList(),
-        )
+    val items = resource.data.orEmpty()
+    when{
+        resource.isLoading || resource.data == null -> {
+            ShimmerListSearchChip()
+        }
+
+        resource.errorMessage!=null || items.isEmpty() -> {
+            ErrorListState(stringResource(R.string.popular_searches)) { }
+        }
+
+        else ->{
+            SearchKeywordSection(
+                title = stringResource(R.string.popular_searches),
+                items = resource.data?:emptyList(),
+                onItemClick = onItemClick,
+                onExpandClick = onExpandClick,
+                maxVisibleItems = if(isPopularExpanded) Int.MAX_VALUE else 5
+            )
+        }
     }
 }
 
 @Composable
 fun CategoryListSection(
     resource: Resource<ImmutableList<CategoryUiModel>>,
+    onCategoryClick:(String) -> Unit,
     onRetry: () -> Unit
 ){
     val items = resource.data.orEmpty()
     when{
-        resource.isLoading->{
+        resource.isLoading || resource.data == null ->{
             ShimmerCategoryStaggeredList()
         }
 
@@ -285,7 +309,7 @@ fun CategoryListSection(
         }
 
         else -> {
-            CategoryList(categories = items)
+            CategoryList(categories = items, onCategoryClick = onCategoryClick)
         }
     }
 }
@@ -297,7 +321,7 @@ fun RestaurantSection(
 ) {
     val items = resource.data.orEmpty()
     when{
-        resource.isLoading->{
+        resource.isLoading || resource.data == null ->{
             ShimmerHorizontalTitleButtonSection {
                 items(4){
                     ShimmerRestaurantTinyGridCard()
@@ -307,7 +331,8 @@ fun RestaurantSection(
         resource.errorMessage!=null || items.isEmpty()-> {
             ErrorListState(
                 title = stringResource(R.string.restos_you_ve_searched),
-                onRetry = onRetry)
+                onRetry = onRetry
+            )
         }
         else ->{
             HorizontalTitleSection(
@@ -333,7 +358,7 @@ fun MenuSection(
 ) {
     val items = resource.data.orEmpty()
     when {
-        resource.isLoading -> {
+        resource.isLoading || resource.data == null -> {
             ShimmerHorizontalTitleButtonSection {
                 items(4) {
                     ShimmerRestaurantTinyGridCard()
@@ -365,20 +390,53 @@ fun MenuSection(
     }
 }
 
-//@Preview(showBackground = true, name = "Light Mode")
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun SearchLightPreview() {
     TasstyTheme {
         SearchRoute(
             context = LocalContext.current,
+            isPopularExpanded = true,
             uiState = SearchUiState(
-                history = Resource(data = UserData.historyOptions),
-                popular = Resource(data = UserData.popularOptions),
-                categories = Resource(data = RestaurantPreviewData.categoriesUiModel),
+                history = listOf(
+                    SearchItemUiModel(
+                        id = "",
+                        "KFC",
+                        false
+                    ),
+                    SearchItemUiModel(
+                        id = "",
+                        "Kopi",
+                        false
+                    ),
+                    SearchItemUiModel(
+                        id = "",
+                        "Janji Jiwa",
+                        false
+                    )
+                ),
+                popular = Resource(isLoading = true, data = listOf(
+                    SearchItemUiModel(
+                        id = "",
+                        "KFC",
+                        true
+                    ),
+                    SearchItemUiModel(
+                        id = "",
+                        "Kopi",
+                        true
+                    ),
+                    SearchItemUiModel(
+                        id = "",
+                        "Janji Jiwa",
+                        true
+                    )
+                ).toImmutableList()),
+                categories = Resource(isLoading = true, data = RestaurantPreviewData.categoriesUiModel),
                 restaurants = Resource(data =  RestaurantPreviewData.restaurantUiList),
                 menus = Resource(data = MenuPreviewData.menuUiList),
                 activeFilters = UserData.defaultFilter,
-                isSearching = true,
+                isSearching = false,
                 query = "cafe",
                 queryResult = Resource(emptyList())
             ),
@@ -386,7 +444,9 @@ fun SearchLightPreview() {
             onFilterClick = {},
             onSortClick = {},
             onNavigateToDetail = {},
-            onNavigateBack = {}
+            onNavigateBack = {},
+            onExpandClick = {},
+            onCategoryClick = {}
         )
     }
 }

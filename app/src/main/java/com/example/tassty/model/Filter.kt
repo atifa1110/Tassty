@@ -22,12 +22,6 @@ data class FilterPalette(
     val borderColor: Color
 )
 
-data class ChipFilterOption(
-    val label: String,
-    val iconId: Int? = null,
-    val key: String = ""
-)
-
 @Immutable
 data class FilterCategoryDisplay(
     val category: FilterCategory,
@@ -67,6 +61,12 @@ object FilterUiMapper {
             defaultLabel = "Mode",
             iconRes = FilterIconKeys.DELIVERY,
             selectedPalette = FilterPalette(Green500, Neutral10, Neutral10, Color.Transparent)
+        ),
+        FilterCategory.CUISINE to FilterCategoryDisplay(
+            category = FilterCategory.CUISINE,
+            defaultLabel = "Cuisine",
+            iconRes = "",
+            selectedPalette = FilterPalette(Orange500, Neutral10, Neutral10, Color.Transparent)
         )
     )
 
@@ -94,22 +94,33 @@ fun mapToActiveFilters(
     state: FilterDataState,
     master: FilterState
 ): List<FilterOptionUi<FilterCategory>> {
-    return listOf(FilterCategory.SORT, FilterCategory.RATING, FilterCategory.MODE, FilterCategory.PRICE).map { category ->
+    val categories = listOf(
+        FilterCategory.SORT,
+        FilterCategory.RATING,
+        FilterCategory.MODE,
+        FilterCategory.PRICE,
+        FilterCategory.CUISINE
+    )
+
+    return categories.map { category ->
         val uiConfig = FilterUiMapper.getConfig(category)
         val appliedKey = state.applied[category]
+
         val masterItem = when(category) {
             FilterCategory.SORT -> master.sortList.find { it.key == appliedKey }
             FilterCategory.RATING -> master.ratingsOptions.find { it.key == appliedKey }
             FilterCategory.MODE -> master.modesOptions.find { it.key == appliedKey }
             FilterCategory.PRICE -> master.priceRanges.find { it.key == appliedKey }
+            FilterCategory.CUISINE -> master.cuisineOptions.find { it.key == appliedKey }
             else -> null
         }
+
         FilterOptionUi(
             key = appliedKey ?: "default",
             label = masterItem?.label ?: uiConfig.defaultLabel,
             category = category,
             isSelected = appliedKey != null,
-            iconRes = masterItem?.iconRes ?: uiConfig.iconRes
+            iconRes = uiConfig.iconRes
         )
     }
 }

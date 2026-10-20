@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 interface MenuRepository {
     fun getRecommendedMenusForHome(fetchFromRemote: Boolean): Flow<TasstyResponse<List<Menu>>>
 
-    fun getRecommendedMenusPaged(): Flow<PagingData<Menu>>
+    fun getRecommendedMenusPaged(query: String): Flow<PagingData<Menu>>
 
     fun getSuggestedMenus(fetchFromRemote: Boolean): Flow<PagingData<Menu>>
 

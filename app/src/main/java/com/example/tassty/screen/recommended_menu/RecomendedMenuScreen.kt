@@ -1,4 +1,4 @@
-package com.example.tassty.screen.recommended_menu
+ package com.example.tassty.screen.recommended_menu
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,6 +35,7 @@ import com.example.tassty.component.CollectionAddContent
 import com.example.tassty.component.CollectionContent
 import com.example.tassty.component.CustomBottomSheet
 import com.example.tassty.component.EmptyFavoriteContent
+import com.example.tassty.component.EmptySearchContent
 import com.example.tassty.component.ErrorScreen
 import com.example.tassty.component.FoodWideListCard
 import com.example.tassty.component.LoadingRowState
@@ -173,7 +174,7 @@ fun RecommendedMenuContent(
 
                     isInitialError -> {
                         item(key = "error_content") {
-                            ErrorScreen()
+                            EmptySearchContent()
                         }
                     }
 
@@ -181,9 +182,7 @@ fun RecommendedMenuContent(
                         item(key = "empty_content") {
                             Spacer(Modifier.height(24.dp))
 
-                            EmptyFavoriteContent(
-                                onClick = {}
-                            )
+                            EmptySearchContent()
                         }
                     }
 

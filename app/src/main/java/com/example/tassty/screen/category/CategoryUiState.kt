@@ -10,14 +10,14 @@ import kotlinx.collections.immutable.ImmutableList
 @Immutable
 data class CategoryUiState(
     val query: String = "",
+    val isFilterSheetVisible: Boolean = false,
+    val isSortSheetVisible: Boolean = false,
     val sortList: List<FilterOptionUi<FilterCategory>> = emptyList(),
     val priceRanges: List<FilterOptionUi<FilterCategory>> = emptyList(),
     val ratingsOptions: List<FilterOptionUi<FilterCategory>> = emptyList(),
     val modesOptions: List<FilterOptionUi<FilterCategory>> = emptyList(),
     val cuisineOptions: List<FilterOptionUi<FilterCategory>> = emptyList(),
     val activeFilters: List<FilterOptionUi<FilterCategory>> = emptyList(),
-    val isFilterSheetVisible: Boolean = false,
-    val isSortSheetVisible: Boolean = false,
     val restaurants: Resource<List<RestaurantMenuUiModel>> = Resource(),
 )
 

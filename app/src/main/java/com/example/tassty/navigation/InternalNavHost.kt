@@ -28,6 +28,7 @@ fun InternalNavHost(
     onNavigateToFavorite:() -> Unit,
     onNavigateToDetailRest: (String) -> Unit,
     onNavigateToDetailMenu:(String) -> Unit,
+    onNavigateToDetailVoucher:(String) -> Unit,
     onNavigateToVoucher:()-> Unit,
     onNavigateToAddress: () -> Unit,
     onNavigateToCard: ()-> Unit,
@@ -53,7 +54,8 @@ fun InternalNavHost(
                 onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant,
                 onNavigateToDetailMenu = onNavigateToDetailMenu,
                 onNavigateToVoucher = onNavigateToVoucher,
-                onNavigateToRecommendedMenu = onNavigateToRecommendedMenu
+                onNavigateToRecommendedMenu = onNavigateToRecommendedMenu,
+                onNavigateToDetailVoucher = onNavigateToDetailVoucher
             )
         }
         composable(CartDestination.route) {

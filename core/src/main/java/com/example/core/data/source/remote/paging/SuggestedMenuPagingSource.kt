@@ -23,17 +23,15 @@ class SuggestedMenuPagingSource @Inject constructor(
         val page = params.key ?: 1
         val cacheKey = "${META_KEY_MENU_SUGGESTED}_page_$page"
 
-        Log.d(
-            "SuggestedPaging",
-            "load() called: page=$page, loadSize=${params.loadSize}"
-        )
+        if (page > 1) {
+            kotlinx.coroutines.delay(1000)
+        }
 
         return try {
             val (cachedData, cachedMeta) = cache.getWithMeta(cacheKey)
 
             // 1. Gunakan cache jika tersedia dan tidak force refresh
             if (cachedData.isNotEmpty() && !fetchFromRemote) {
-
                 return LoadResult.Page(
                     data = cachedData,
                     prevKey = if (page == 1) null else page - 1,
@@ -51,7 +49,6 @@ class SuggestedMenuPagingSource @Inject constructor(
                 is TasstyResponse.Success -> {
                     val menuDto = result.data.orEmpty()
 
-                    // 3. Update cache dengan data terbaru
                     cache.saveMenus(cacheKey, menuDto)
                     cache.saveMeta(cacheKey, result.meta)
 

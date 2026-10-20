@@ -6,7 +6,7 @@ import com.example.core.data.source.remote.api.CategoryApiService
 import com.example.core.data.source.remote.api.CategoryLocationApiService
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.data.source.remote.network.safeApiCall
-import com.example.core.domain.utils.RestaurantSearchFilter
+import com.example.core.domain.utils.SearchFilter
 import javax.inject.Inject
 
 class CategoryNetworkDataSource @Inject constructor(
@@ -21,7 +21,7 @@ class CategoryNetworkDataSource @Inject constructor(
 
     suspend fun searchRestaurantsByCategory(
         categoryId: String,
-        filter: RestaurantSearchFilter
+        filter: SearchFilter
     ): TasstyResponse<List<RestaurantMenuDto>> {
         return safeApiCall {
             locationService.searchRestaurantsByCategory(

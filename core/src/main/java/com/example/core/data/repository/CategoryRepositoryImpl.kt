@@ -8,14 +8,12 @@ import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.domain.model.Category
 import com.example.core.domain.model.RestaurantWithMenu
 import com.example.core.domain.repository.CategoryRepository
-import com.example.core.domain.utils.RestaurantSearchFilter
+import com.example.core.domain.utils.SearchFilter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 
 class CategoryRepositoryImpl @Inject constructor(
@@ -57,7 +55,7 @@ class CategoryRepositoryImpl @Inject constructor(
 
     override fun getSearchRestaurantsByCategory(
         id: String,
-        filter: RestaurantSearchFilter
+        filter: SearchFilter
     ): Flow<TasstyResponse<List<RestaurantWithMenu>>> = flow {
         emit(TasstyResponse.Loading())
 
