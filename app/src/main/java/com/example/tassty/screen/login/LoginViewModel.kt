@@ -47,11 +47,29 @@ class LoginViewModel @Inject constructor(
     val events: SharedFlow<LoginEvent> = _events.asSharedFlow()
 
     fun onEmailChange(email: String) {
-        _internalState.update { it.copy(email = email, emailError = null) }
+        val emailErrorRes = if (email.isBlank()) {
+            InputValidator.validateNotEmpty(email)
+        } else null
+
+        _internalState.update {
+            it.copy(
+                email = email,
+                emailError = emailErrorRes?.let { res -> UiText.StringResource(res, "Email") }
+            )
+        }
     }
 
     fun onPasswordChange(password: String) {
-        _internalState.update { it.copy(password = password, passwordError = null) }
+        val passwordErrorRes = if(password.isBlank()){
+            InputValidator.validateNotEmpty(password)
+        } else null
+
+        _internalState.update {
+            it.copy(
+                password = password,
+                passwordError = passwordErrorRes?.let { res -> UiText.StringResource(resId = res, "Password") }
+            )
+        }
     }
 
     fun onDismissBottomSheet() {

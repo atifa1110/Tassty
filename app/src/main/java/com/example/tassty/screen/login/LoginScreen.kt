@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +43,7 @@ import com.example.tassty.ui.theme.TasstyTheme
 import com.example.tassty.util.UiText
 
 @Composable
-fun LoginRoute(
+fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToHome :() -> Unit,
     onNavigateToEmailInput: () -> Unit,
@@ -60,7 +61,7 @@ fun LoginRoute(
         }
     }
 
-    LoginScreen(
+    LoginContent(
         uiState = uiState,
         onEmailChanged = viewModel::onEmailChange,
         onPasswordChanged = viewModel::onPasswordChange,
@@ -86,7 +87,7 @@ fun LoginRoute(
 }
 
 @Composable
-fun LoginScreen(
+fun LoginContent(
     uiState: LoginUiState,
     onEmailChanged: (String) -> Unit,
     onPasswordChanged:(String) -> Unit,
@@ -96,9 +97,7 @@ fun LoginScreen(
 ) {
     Scaffold(
         containerColor = LocalCustomColors.current.background,
-        topBar = {
-            AuthTopAppBar()
-        },
+        topBar = { AuthTopAppBar() },
     ) { innerPadding ->
         Column(modifier = Modifier
             .padding(innerPadding)
@@ -117,6 +116,7 @@ fun LoginScreen(
                 )
 
                 EmailSection(
+                    modifier = Modifier.testTag("email_input"),
                     email = uiState.email,
                     enabled = !uiState.isLoading,
                     emailError = uiState.emailError,
@@ -124,6 +124,7 @@ fun LoginScreen(
                 )
 
                 PasswordSection(
+                    modifier = Modifier.testTag("password_input"),
                     password = uiState.password,
                     enabled = !uiState.isLoading,
                     passwordError = uiState.passwordError,
@@ -131,19 +132,17 @@ fun LoginScreen(
                 )
 
                 Text(
+                    modifier = Modifier.fillMaxWidth().testTag("forgot_password_button")
+                        .clickable(onClick = onForgotClick, enabled = !uiState.isLoading
+                    ),
                     text = stringResource(R.string.forgot_password),
                     style = LocalCustomTypography.current.bodyMediumMedium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            onClick = onForgotClick,
-                            enabled = !uiState.isLoading
-                        ),
                     textAlign = TextAlign.Right,
                     color = Orange500
                 )
+
                 LoadingButtonComponent(
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 8.dp).testTag("login_button"),
                     enabled = uiState.isButtonEnabled,
                     labelResId = R.string.login,
                     onClick = onLoginClick,
@@ -154,12 +153,11 @@ fun LoginScreen(
             Divider32()
 
             ButtonLogin()
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 24.dp)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
             ) {
                 Text(
                     text = stringResource(R.string.don_t_have_an_account),
@@ -168,13 +166,13 @@ fun LoginScreen(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = stringResource(R.string.register),
-                    color = Orange500,
-                    style = LocalCustomTypography.current.bodyMediumMedium,
                     modifier = Modifier.clickable(
                         onClick = onRegisterClick,
                         enabled = !uiState.isLoading
-                    )
+                    ).testTag("register_button"),
+                    text = stringResource(R.string.register),
+                    color = Orange500,
+                    style = LocalCustomTypography.current.bodyMediumMedium
                 )
             }
         }
@@ -188,7 +186,7 @@ fun LoginScreen(
 @Composable
 fun LoginLightPreview() {
     TasstyTheme(darkTheme = false) {
-        LoginScreen(
+        LoginContent(
             uiState = LoginUiState(
                 email = "atifafiorenza24@gmail.com",
                 emailError = UiText.StringResource(R.string.email_is_not_valid),
@@ -224,7 +222,7 @@ fun LoginLightPreview() {
 @Composable
 fun LoginDarkPreview() {
     TasstyTheme(darkTheme = true) {
-        LoginScreen(
+        LoginContent(
             uiState = LoginUiState(
                 email = "atifafiorenza24@gmail.com",
                 emailError = UiText.StringResource(R.string.email_is_not_valid),
