@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -96,7 +97,7 @@ fun BestSellerScreen(
 
     CustomBottomSheet(
         visible = uiState.isCollectionSheetVisible,
-        onDismiss = { viewModel.onShowCollectionSheet() }
+        onDismiss = { viewModel.onDismissCollectionSheet() }
     ) {
         CollectionContent(
             items = uiState.collections,
@@ -123,7 +124,7 @@ fun BestSellerScreen(
 @Composable
 fun BestSellerContent(
     uiState: BestSellerUiState,
-    onFavoriteClick:(MenuUiModel) -> Unit,
+    onFavoriteClick:(String) -> Unit,
     onNavigateBack:() -> Unit,
     onNavigateToCart:() -> Unit,
     onNavigateToDetailMenu:(String) -> Unit,
@@ -171,7 +172,7 @@ fun BestSellerContent(
         ) {
             LazyColumn(
                 state = scrollState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag("best_seller_lazy_column"),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 item(key = "header_content") {
@@ -187,7 +188,10 @@ fun BestSellerContent(
 
                 when {
                     isLoading -> {
-                        items(count = 4) {
+                        items(
+                            count = 4,
+                            key = { index -> "shimmer_food_wide_$index" }
+                        ) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                                 ShimmerFoodWideListCard()
                                 Spacer(Modifier.height(12.dp))
@@ -211,7 +215,7 @@ fun BestSellerContent(
                             Column(Modifier.padding(horizontal = 24.dp)) {
                                 FoodWideListCard(
                                     menu = item,
-                                    onFavoriteClick = { onFavoriteClick(item) },
+                                    onFavoriteClick = { onFavoriteClick(item.id) },
                                     onAddToCart = {
                                         onNavigateToDetailMenu(item.id)
                                     }
@@ -231,24 +235,6 @@ fun BestSellerContent(
                         LocalCustomColors.current.background.copy(alpha = appBarAlpha)
                     )
             )
-        }
-    }
-}
-
-fun LazyListScope.loadingSection(){
-    item {
-        Spacer(modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-                .shimmerLoadingAnimation()
-        )
-        Spacer(Modifier.height(32.dp))
-    }
-
-    items(count = 4) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            ShimmerFoodWideListCard()
-            Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -305,9 +291,9 @@ fun HeaderContent(
                 .align(Alignment.BottomCenter)
         ) {
             SearchBar(
+                modifier = Modifier.fillMaxSize().testTag("search_bar"),
                 value = query,
-                onValueChange = onQueryChanged,
-                modifier = Modifier.fillMaxSize()
+                onValueChange = onQueryChanged
             )
         }
     }
@@ -349,10 +335,10 @@ fun CustomSectionHeader(
     }
 }
 
-//@Preview(showBackground = true, name = "Dark Mode")
+@Preview(showBackground = true, name = "Dark Mode")
 @Composable
 fun BestSellerDarkPreview(){
-    TasstyTheme(darkTheme = true) {
+    TasstyTheme(darkTheme = false) {
         BestSellerContent(
             uiState = BestSellerUiState(
                 menus = Resource(data = MenuPreviewData.menuUiList),

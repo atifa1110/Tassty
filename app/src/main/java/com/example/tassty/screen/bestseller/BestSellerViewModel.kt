@@ -3,6 +3,7 @@ package com.example.tassty.screen.bestseller
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.data.source.remote.network.Resource
 import com.example.core.domain.usecase.CreateNewCollectionUseCase
 import com.example.core.domain.usecase.GetCartsByRestaurantIdUseCase
 import com.example.core.domain.usecase.GetCollectionsByIdUseCase
@@ -17,17 +18,20 @@ import com.example.core.utils.mapToResource
 import com.example.core.utils.toImmutableListState
 import com.example.tassty.navigation.BestSellerDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -59,10 +63,10 @@ class BestSellerViewModel @Inject constructor(
         _internalState.map { it.selectedCollectionIds }.distinctUntilChanged()
     ) { collections, selectedIds ->
         collections.map { it.copy(isSelected = selectedIds.contains(it.id)) }.toImmutableList()
-    }.flowOn(Dispatchers.Default)
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    private val menusFlow = _internalState
+    private val menusFlow: StateFlow<Resource<ImmutableList<MenuUiModel>>> = _internalState
         .map { it.query }
         .distinctUntilChanged()
         .debounce { query -> if (query.isNotEmpty()) 800L else 0L }
@@ -73,7 +77,13 @@ class BestSellerViewModel @Inject constructor(
                         menuDomain.toUiModel()
                     }
                 }
-        }.flowOn(Dispatchers.Default)
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = Resource()
+        )
 
     val uiState: StateFlow<BestSellerUiState> = combine(
         menusFlow,
@@ -98,14 +108,15 @@ class BestSellerViewModel @Inject constructor(
         initialValue = BestSellerUiState()
     )
 
-    fun onShowCollectionSheet(){
+    fun onDismissCollectionSheet(){
         _internalState.update {
             it.copy(isCollectionSheetVisible = false)
         }
     }
 
-    fun onMenuFavorite(menu: MenuUiModel){
+    fun onMenuFavorite(menuId: String){
         viewModelScope.launch {
+            val menu = menusFlow.value.data?.firstOrNull { it.id == menuId } ?: return@launch
             val savedIds = getCollectionsByIdUseCase(menu.id)
             _internalState.update {
                 it.copy(

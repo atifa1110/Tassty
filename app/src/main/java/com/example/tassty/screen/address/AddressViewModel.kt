@@ -34,39 +34,39 @@ class AddressViewModel @Inject constructor(
 
     private val _uiEvent = Channel<AddressEvent>()
     val uiEvent = _uiEvent.receiveAsFlow()
+
     private val _internalState = MutableStateFlow(AddressInternalState())
 
+    private val addressDataFlow = getUserAddressUseCase().map { response ->
+        response.toImmutableListState { address -> address.toUiModel() }
+    }.flowOn(Dispatchers.Default)
+
     private val allAddressesFlow = combine(
-        getUserAddressUseCase(),
-        _internalState.map { Pair(it.revealedAddressIds, it.deletedAddressIds) }.distinctUntilChanged()
-    ) { response, (revealedIds, deletedIds) ->
-        response.toImmutableListState { address ->
-            val uiModel = address.toUiModel()
-            uiModel.copy(
-                isSwipeActionVisible = revealedIds.contains(uiModel.id)
-            )
-        }.let { resourceState ->
-            val filteredList = resourceState.data?.filter {
-                !deletedIds.contains(it.id)
-            }?.toImmutableList()
-
-            resourceState.copy(data = filteredList)
-        }
+        addressDataFlow,
+        _internalState
+            .map { Pair(it.revealedAddressIds, it.deletedAddressIds) }.distinctUntilChanged()
+    ) { resourceState, (revealedIds, deletedIds) ->
+        val updatedList = resourceState.data
+            ?.filter { address -> !deletedIds.contains(address.id) }
+            ?.map { address ->
+                address.copy(
+                    isSwipeActionVisible = revealedIds.contains(address.id)
+                )
+            }
+            ?.toImmutableList()
+        resourceState.copy(data = updatedList)
     }.flowOn(Dispatchers.Default).distinctUntilChanged()
-
 
     val uiState = combine(
         allAddressesFlow,
         _selectedTab,
         _internalState
     ) { resource, tab, internal ->
-
         val filteredData = if (tab.type == null) {
             resource.data
         } else {
             resource.data?.filter { it.addressType == tab.type }?.toImmutableList()
         }
-
         AddressUiState(
             selectedTab = tab,
             addressResource = resource.copy(data = filteredData),
@@ -101,6 +101,12 @@ class AddressViewModel @Inject constructor(
             deleteUserAddressUseCase(addressId = addressId).collect { result->
                 when(result){
                     is TasstyResponse.Error -> {
+                        _internalState.update {
+                            it.copy(
+                                selectedAddress = null,
+                                isDeleteCardSheetVisible = false
+                            )
+                        }
                         _uiEvent.send(AddressEvent.ShowMessage(result.meta.message))
                     }
                     is TasstyResponse.Loading -> {}

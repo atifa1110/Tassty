@@ -1,7 +1,8 @@
 package com.example.core.data.source.local.datasource
 
-import com.example.core.data.model.AuthStatus
-import com.example.core.data.source.local.datastore.AuthDataStore
+import com.example.core.data.model.AppSession
+import com.example.core.data.source.local.datastore.AppSessionDataStore
+
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -13,8 +14,8 @@ import org.junit.Test
 
 class AuthLocalDataSourceTest {
 
-    private val authDataStore: AuthDataStore = mockk()
-    private val mockAuthStatus = mockk<AuthStatus>()
+    private val authDataStore: AppSessionDataStore = mockk()
+    private val mockAuthStatus = mockk<AppSession>()
 
     private lateinit var dataSource: AuthLocalDataSource
 
@@ -28,8 +29,8 @@ class AuthLocalDataSourceTest {
         // Arrange
         val expectedToken = "tassty_secret_token_123"
 
-        every { mockAuthStatus.accessToken } returns expectedToken
-        every { authDataStore.authStatus } returns flowOf(mockAuthStatus)
+        every { mockAuthStatus.tokens.accessToken } returns expectedToken
+        every { authDataStore.appSession } returns flowOf(mockAuthStatus)
 
         // Act
         val actualToken = dataSource.getAccessToken()
@@ -41,8 +42,8 @@ class AuthLocalDataSourceTest {
     @Test
     fun `getAccessToken - when token is null - should return null`() = runTest {
         // Arrange
-        every { mockAuthStatus.accessToken } returns null
-        every { authDataStore.authStatus } returns flowOf(mockAuthStatus)
+        every { mockAuthStatus.tokens.accessToken } returns null
+        every { authDataStore.appSession } returns flowOf(mockAuthStatus)
 
         // Act
         val actualToken = dataSource.getAccessToken()
@@ -53,7 +54,7 @@ class AuthLocalDataSourceTest {
 
     @Test
     fun `getAccessToken - when DataStore is empty - should return null`() = runTest {
-        every { authDataStore.authStatus } returns flowOf()
+        every { authDataStore.appSession } returns flowOf()
 
         // Act
         val actualToken = dataSource.getAccessToken()

@@ -8,16 +8,13 @@ import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import com.example.tassty.VerificationType
 import com.example.tassty.VerifyArgs
-import com.example.tassty.navigation.PaymentDestination.idArg
-import com.example.tassty.navigation.PaymentDestination.totalArg
 import com.example.tassty.screen.emailinput.EmailInputScreen
-import com.example.tassty.screen.login.LoginRoute
-import com.example.tassty.screen.register.RegisterRoute
+import com.example.tassty.screen.login.LoginScreen
+import com.example.tassty.screen.register.RegisterScreen
 import com.example.tassty.screen.resetpassword.ResetPasswordScreen
 import com.example.tassty.screen.setupcompleted.SetUpCompletedScreen
 import com.example.tassty.screen.setupcuisine.SetupCuisineRoute
 import com.example.tassty.screen.setuplocation.SetupLocationRoute
-import com.example.tassty.screen.setuplocation.SetupLocationScreen
 import com.example.tassty.screen.verification.VerificationRoute
 
 object AuthGraph : TasstyNavigationDestination {
@@ -117,7 +114,7 @@ fun NavGraphBuilder.authGraph(
         startDestination = startAuthDestination,
     ) {
         composable(LoginDestination.route) {
-            LoginRoute(
+            LoginScreen(
                 onNavigateToRegister = onNavigateToRegister,
                 onNavigateToHome = onNavigateToHome,
                 onNavigateToEmailInput = onNavigateToEmailInput
@@ -125,7 +122,7 @@ fun NavGraphBuilder.authGraph(
         }
 
         composable(RegisterDestination.route) {
-            RegisterRoute(
+            RegisterScreen(
                 onNavigateToLogin = onNavigateToLoginFromRegister,
                 onNavigateToVerify = onNavigateToVerify
             )
