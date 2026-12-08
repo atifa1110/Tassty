@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.core.domain.utils.toCleanRupiahFormat
@@ -55,7 +56,7 @@ fun CartListCard(
     onCartNotesClick:()-> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("cart_card_${cart.cartId}"),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(width = 1.dp, if(cart.isSelected) Orange500 else Color.Transparent),
         colors = CardDefaults.cardColors(containerColor = if(cart.isSelected) LocalCustomColors.current.selectedOrangeBackground else LocalCustomColors.current.cardBackground)
@@ -94,6 +95,9 @@ fun CartListCard(
                     }
 
                     Checkbox(
+                        modifier = Modifier
+                            .padding(0.dp)
+                            .size(24.dp).testTag("checkbox_cart_${cart.cartId}"),
                         checked = cart.isSelected,
                         onCheckedChange =  { onCheckedChange(cart.cartId) },
                         enabled = true,
@@ -101,27 +105,27 @@ fun CartListCard(
                             checkedColor = Orange500,
                             checkmarkColor = Neutral10,
                             uncheckedColor = Neutral40
-                        ),
-                        modifier = Modifier
-                            .padding(0.dp)
-                            .size(24.dp)
+                        )
                     )
                 }
 
-                Spacer(Modifier.height(8.dp))
-
                 FoodPriceText(
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
                     price = cart.price.toCleanRupiahFormat(),
                     color = Orange500
                 )
 
-                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    EditButton(title = stringResource(R.string.notes), onClick = onCartNotesClick)
+                    EditButton(
+                        modifier = Modifier.testTag("notes_button_${cart.cartId}"),
+                        title = stringResource(R.string.notes),
+                        onClick = onCartNotesClick
+                    )
                     QuantityCartContent(
+                        cartId = cart.cartId,
                         itemCount = cart.quantity,
                         enabled = cart.quantity >= 1,
                         onIncrement = onIncrementQuantity,
@@ -152,7 +156,7 @@ fun EmptyLocationCard(
 ){
     Card(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("empty_location_card")
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.cardBackground)
@@ -209,7 +213,7 @@ fun VoucherApplyCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick).testTag("voucher_apply_card_${voucher.id}"),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.cardBackground)
     ) {
@@ -230,6 +234,7 @@ fun VoucherApplyCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
+                    modifier = Modifier.testTag("voucher_name_selected"),
                     text = voucher.title,
                     style = LocalCustomTypography.current.h6Bold,
                     color = LocalCustomColors.current.headerText
@@ -257,7 +262,7 @@ fun EmptyVoucherCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick).testTag("empty_voucher_card"),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.cardBackground)
     ) {
@@ -294,9 +299,10 @@ fun EmptyVoucherCard(
 
 @Composable
 fun SummaryLineItem(
+    modifier: Modifier = Modifier,
+    testTag: String = "",
     label: String,
     amount: String,
-    modifier: Modifier = Modifier,
     isTotal: Boolean = false,
     isDiscount: Boolean = false,
     discountLabel: String? = null
@@ -320,9 +326,14 @@ fun SummaryLineItem(
         }
 
         if (isTotal) {
-            FoodPriceText(price = amount, color = Orange500)
+            FoodPriceText(
+                modifier = Modifier.testTag(testTag),
+                price = amount, color = Orange500
+            )
         } else {
-            SummaryPriceText(isDiscount = isDiscount, price = amount)
+            SummaryPriceText(
+                modifier = Modifier.testTag(testTag),
+                isDiscount = isDiscount, price = amount)
         }
     }
 }
@@ -337,7 +348,7 @@ fun OrderSummaryCard(
     totalOrder: Int = 0
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("order_summary_price"),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.background),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(width = 1.dp, color = LocalCustomColors.current.border)
@@ -347,11 +358,13 @@ fun OrderSummaryCard(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SummaryLineItem(
+                testTag = "total_price_$totalPrice",
                 label = stringResource(R.string.total_price),
                 amount = totalPrice.toCleanRupiahFormat()
             )
 
             SummaryLineItem(
+                testTag = "delivery_fee_$deliveryFee",
                 label = stringResource(R.string.delivery_order_fee),
                 amount = deliveryFee.toCleanRupiahFormat()
             )
@@ -364,6 +377,7 @@ fun OrderSummaryCard(
                 }
 
                 SummaryLineItem(
+                    testTag = "discount_$voucherDiscount",
                     label = stringResource(R.string.discounts),
                     amount = voucherDiscount.toCleanRupiahFormat(),
                     isDiscount = true,
@@ -374,6 +388,8 @@ fun OrderSummaryCard(
             DashedDivider(color = Color(0xFFDEDEDE))
 
             SummaryLineItem(
+                modifier = Modifier.testTag("total_order"),
+                testTag = "total_order_$totalOrder",
                 label = stringResource(R.string.total_order),
                 amount = totalOrder.toCleanRupiahFormat(),
                 isTotal = true

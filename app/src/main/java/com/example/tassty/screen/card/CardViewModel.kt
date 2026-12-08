@@ -26,7 +26,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CardViewModel @Inject constructor(
-    private val getUserCardUseCase: GetUserCardUseCase,
+    getUserCardUseCase: GetUserCardUseCase,
     private val deleteUserCardUseCase: DeleteUserCardUseCase
 ) : ViewModel() {
 
@@ -35,32 +35,23 @@ class CardViewModel @Inject constructor(
     private val _uiEvent = Channel<CardEvent>()
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val allCardFlow = combine(
-        getUserCardUseCase(),
-        _internalState.map { Pair(it.revealedCardIds, it.deletedCardIds) }.distinctUntilChanged()
-    ) { response, (revealedIds, deletedIds) ->
-        response.toImmutableListState { address ->
-            val uiModel = address.toUiModel()
-            uiModel.copy(
-                isSwipeActionVisible = revealedIds.contains(uiModel.id)
-            )
-        }.let { resourceState ->
-            val filteredList = resourceState.data?.filter {
-                !deletedIds.contains(it.id)
-            }?.toImmutableList()
-
-            resourceState.copy(data = filteredList)
-        }
-    }.flowOn(Dispatchers.Default).distinctUntilChanged()
-
+    private val cardsDataFlow = getUserCardUseCase().map { response ->
+            response.toImmutableListState { cardUser -> cardUser.toUiModel() }
+        }.flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<CardUiState> = combine(
-        allCardFlow,
+        cardsDataFlow,
         _internalState
-    ) { cards, internal ->
+    ) { resource, internal ->
+
+        val cleanedData = resource.data?.map { card ->
+            card.copy(isSwipeActionVisible = internal.revealedCardIds.contains(card.id))
+        }?.filter { card ->
+            !internal.deletedCardIds.contains(card.id)
+        }?.toImmutableList()
 
         CardUiState(
-            cardPayment = cards,
+            cardPayment = resource.copy(data = cleanedData),
             isDeleteCardSheetVisible = internal.isDeleteCardSheetVisible,
             selectedCard = internal.selectedCard
         )
@@ -87,6 +78,12 @@ class CardViewModel @Inject constructor(
             deleteUserCardUseCase(cardId = cardId).collect { result->
                 when(result){
                     is TasstyResponse.Error -> {
+                        _internalState.update {
+                            it.copy(
+                                selectedCard = null,
+                                isDeleteCardSheetVisible = false
+                            )
+                        }
                         _uiEvent.send(CardEvent.ShowMessage(result.meta.message))
                     }
                     is TasstyResponse.Loading -> {}
@@ -106,7 +103,7 @@ class CardViewModel @Inject constructor(
         }
     }
 
-    fun onDismissDeleteAddress(){
+    fun onDismissDeleteCard(){
         _internalState.update {
             it.copy(
                 selectedCard = null,
@@ -117,8 +114,7 @@ class CardViewModel @Inject constructor(
         }
     }
 
-    fun onSelectedAddress(cardId: String){
+    fun onSelectedCard(cardId: String){
         _internalState.update { it.copy(selectedCard = cardId, isDeleteCardSheetVisible = true) }
     }
-
 }

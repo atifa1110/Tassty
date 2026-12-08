@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.data.source.remote.network.Resource
 import com.example.core.domain.model.DiscountType
+import com.example.core.domain.model.OrderCalculate
 import com.example.core.ui.model.CartGroupUiModel
 import com.example.tassty.R
 import com.example.tassty.component.ButtonComponent
@@ -60,6 +62,11 @@ import com.example.tassty.ui.theme.LocalCustomTypography
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.TasstyTheme
 import com.example.tassty.util.OrderPreviewData
+import com.example.tassty.util.RestaurantPreviewData
+import com.example.tassty.util.UserData
+import com.example.tassty.util.VoucherData
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 
 @Composable
 fun CartScreen(
@@ -109,15 +116,11 @@ fun CartScreen(
             onRemoveItemClicked = { viewModel.onEvent(CartUiEvent.OnShowRemoveItemSheet(it)) },
             onContinuePayment = { viewModel.onEvent(CartUiEvent.OnShowDoubleCheckSheet) },
             onRevealChange = { id, reveal ->
-                viewModel.onEvent(
-                    CartUiEvent.OnRevealChange(
-                        id,
-                        reveal
-                    )
-                )
+                viewModel.onEvent(CartUiEvent.OnRevealChange(id, reveal))
             },
             onEditNoteMenuClick = { viewModel.onEvent(CartUiEvent.OnNoteClicked(it)) }
         )
+
         LoadingOverlay(
             text = stringResource(R.string.load),
             isLoading = uiState.isLoading
@@ -138,10 +141,9 @@ fun CartScreen(
     CustomBottomSheet(
         visible = uiState.isLocationSheetVisible,
         dismissOnClickOutside = false,
-        onDismiss = { viewModel.onEvent(CartUiEvent.OnDismissLocationSheet) }
+        onDismiss = {}
     ) {
         CartDeliveryLocationContent(
-            selectedId = uiState.selectedAddress?.id,
             resource = addressState,
             onAddressChange = { it -> viewModel.onEvent(CartUiEvent.OnAddressSelectionChanged(it)) },
             onSetLocationClicked = { viewModel.onEvent(CartUiEvent.OnSetLocationClicked)},
@@ -157,7 +159,6 @@ fun CartScreen(
     ) {
         CartPromoContent(
             resource = voucherState,
-            selectedId = uiState.selectedVoucher?.id,
             onVoucherSelectionChanged = { viewModel.onEvent(CartUiEvent.OnVoucherSelectionChanged(it))},
             onApplyVoucherClicked = { viewModel.onEvent(CartUiEvent.OnApplyVoucherClicked)},
             onDismiss = { viewModel.onEvent(CartUiEvent.OnDismissVoucherSheet) }
@@ -193,10 +194,9 @@ fun CartScreen(
         onDismiss = {}
     ) {
         CartEditContent(
-            cartId = uiState.selectedCart?.cartId?:"",
             text = uiState.note,
             onTextChange = { viewModel.onEvent(CartUiEvent.OnNoteTextChange(it))},
-            onUpdateCart = { id, notes-> viewModel.onEvent(CartUiEvent.OnUpdateNoteItem(id,notes))},
+            onUpdateCart = { notes-> viewModel.onEvent(CartUiEvent.OnUpdateNoteItem(notes))},
             onDismiss = { viewModel.onEvent(CartUiEvent.OnDismissNoteSheet) }
         )
     }
@@ -236,7 +236,7 @@ fun CartContent(
                         .padding(24.dp)
                 ) {
                     ButtonComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("checkout_button"),
                         enabled = uiState.isCheckoutButtonEnabled,
                         labelResId = R.string.continue_payment,
                         onClick = onContinuePayment
@@ -246,17 +246,9 @@ fun CartContent(
         }
     ) { padding ->
         when {
-            cart == null -> {
-                Box(
-                    modifier = Modifier
-                        .padding(padding)
-                        .fillMaxSize()
-                        .background(LocalCustomColors.current.background)
-                )
-            }
-
-            menus.isNullOrEmpty() -> {
-                Box(modifier = Modifier.fillMaxHeight(),
+            cart == null || menus.isNullOrEmpty() -> {
+                Box(modifier = Modifier.fillMaxHeight()
+                    .padding(padding).testTag("empty_cart_content"),
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyCartContent(
@@ -267,7 +259,7 @@ fun CartContent(
 
             else -> {
                 LazyColumn(
-                    modifier = Modifier
+                    modifier = Modifier.testTag("cart_lazy_column")
                         .padding(padding)
                         .fillMaxSize()
                 ) {
@@ -278,7 +270,7 @@ fun CartContent(
                                 .padding(start = 24.dp, end = 24.dp, top = 24.dp)
                         ) {
                             Text(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().testTag("restaurant_name"),
                                 text = cart.restaurant.name,
                                 style = LocalCustomTypography.current.h2Bold,
                                 color = LocalCustomColors.current.headerText
@@ -301,6 +293,7 @@ fun CartContent(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(
+                                        modifier = Modifier.testTag("add_more_button"),
                                         text = stringResource(R.string.add_more),
                                         style = LocalCustomTypography.current.bodyMediumMedium,
                                         color = Orange500
@@ -340,6 +333,7 @@ fun CartContent(
                         Divider32()
                         Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                             HeaderListTitleButton(
+                                modifier = Modifier.testTag("delivery_location_selected_content"),
                                 title = stringResource(R.string.delivery_location),
                                 titleColor = LocalCustomColors.current.headerText,
                                 textButton = stringResource(R.string.change_location),
@@ -359,7 +353,7 @@ fun CartContent(
 
                     item(key="voucher_section") {
                         Divider32()
-                        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 24.dp).testTag("voucher_selected_content")) {
                             Text(
                                 text = stringResource(R.string.payment_detail),
                                 color = LocalCustomColors.current.headerText,
@@ -397,10 +391,21 @@ fun CartContent(
 @Composable
 fun CartLightPreview() {
     TasstyTheme {
+        val uiState = CartUiState(
+            carts = OrderPreviewData.cartUiModel,
+            isNoteSheetVisible = false,
+            isLocationSheetVisible = false,
+            isVoucherSheetVisible = false,
+            calculate = OrderCalculate(
+                subtotal = 10000,
+                deliveryFee = 4000,
+                discount = 1000,
+                finalAmount = 20000
+            )
+        )
+
         CartContent(
-            uiState = CartUiState(
-                carts = OrderPreviewData.cartUiModel
-            ),
+            uiState = uiState,
             onSelectLocationClicked = {},
             onSelectPromoClicked = {},
             onCartSelectionChange = {},
@@ -416,6 +421,33 @@ fun CartLightPreview() {
             onContinuePayment = {},
             context = LocalContext.current
         )
+
+        CustomBottomSheet(
+            visible = uiState.isVoucherSheetVisible,
+            dismissOnClickOutside = false,
+            onDismiss = {}
+        ) {
+            CartPromoContent(
+                resource = Resource(VoucherData.voucherUiModel),
+                onVoucherSelectionChanged = { },
+                onApplyVoucherClicked = { },
+                onDismiss = {}
+            )
+        }
+
+        CustomBottomSheet(
+            visible = uiState.isLocationSheetVisible,
+            dismissOnClickOutside = false,
+            onDismiss = {}
+        ) {
+            CartDeliveryLocationContent(
+                resource = Resource(UserData.addresses),
+                onAddressChange = {},
+                onSetLocationClicked = {},
+                onDismiss = { },
+                onNavigateToAddress = {}
+            )
+        }
     }
 }
 

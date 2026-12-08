@@ -90,7 +90,7 @@ sealed class CartUiEvent {
 
     data class OnNoteClicked(val cartId: String) : CartUiEvent()
     object OnDismissNoteSheet : CartUiEvent()
-    data class OnUpdateNoteItem(val cartId: String, val notes: String) : CartUiEvent()
+    data class OnUpdateNoteItem( val notes: String) : CartUiEvent()
     data class OnNoteTextChange(val newNote: String) : CartUiEvent()
     data class OnRevealChange(val cartItemId: String, val isRevealed: Boolean) : CartUiEvent()
 

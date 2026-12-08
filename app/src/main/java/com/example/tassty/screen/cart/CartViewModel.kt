@@ -1,6 +1,5 @@
 package com.example.tassty.screen.cart
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.data.source.remote.network.Resource
@@ -19,11 +18,9 @@ import com.example.core.domain.utils.toCleanRupiahFormat
 import com.example.core.ui.mapper.toRequest
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.CartItemUiModel
-import com.example.core.ui.model.UserAddressUiModel
-import com.example.core.ui.model.VoucherUiModel
 import com.example.core.utils.toImmutableListState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -49,8 +46,8 @@ class CartViewModel @Inject  constructor(
     val getCartsUseCase: GetCartsUseCase,
     private val removeCartMenuUseCase: RemoveCartMenuUseCase,
     private val removeAllCartMenuUseCase: RemoveAllCartMenuUseCase,
-    private val getUserAvailableVoucherUseCase: GetUserAvailableVoucherUseCase,
-    private val getUserAddressUseCase: GetUserAddressUseCase,
+    val getUserAvailableVoucherUseCase: GetUserAvailableVoucherUseCase,
+    val getUserAddressUseCase: GetUserAddressUseCase,
     private val updateCartQuantityUseCase: UpdateCartQuantityUseCase,
     private val createOrderUseCase: CreateOrderUseCase,
     private val updateCartHiddenUseCase: UpdateCartHiddenUseCase,
@@ -58,19 +55,70 @@ class CartViewModel @Inject  constructor(
     private val getCalculatePriceCartUseCase: GetCalculatePriceCartUseCase
 ): ViewModel(){
 
+    // Internal state holder for mutable UI flags and selections
     private val _internalState = MutableStateFlow(CartInternalState())
 
-    private val _voucherState = MutableStateFlow<Resource<ImmutableList<VoucherUiModel>>>(Resource())
-    val voucherState: StateFlow<Resource<ImmutableList<VoucherUiModel>>> = _voucherState
+    // Flow for mapping available user vouchers into UI models
+    val voucherFlow = getUserAvailableVoucherUseCase().map { voucher ->
+        voucher.toImmutableListState { it.toUiModel() }
+    }
 
-    private val _addressState = MutableStateFlow<Resource<ImmutableList<UserAddressUiModel>>>(Resource())
-    val addressState: StateFlow<Resource<ImmutableList<UserAddressUiModel>>> = _addressState
+    // Combined state for vouchers, handling selection updates
+    val voucherState = combine(
+        voucherFlow,
+        _internalState.map { it.selectedVoucherId }.distinctUntilChanged()
+    ){ resource , selectedId ->
+        val currentData = resource.data
 
+        val updatedData = currentData?.map { voucher ->
+            if(selectedId != null){
+                voucher.copy(isSelected = voucher.id == selectedId)
+            }else{
+                voucher
+            }
+        }?.toImmutableList()
+
+        resource.copy(data = updatedData)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(500),
+        initialValue = Resource()
+    )
+
+    // Flow for mapping user addresses into UI models
+    val addressFlow = getUserAddressUseCase().map { address ->
+        address.toImmutableListState { it.toUiModel() }
+    }
+
+    // Combined state for addresses, handling selection updates
+    val addressState = combine(
+        addressFlow,
+        _internalState.map { it.selectedAddressId }.distinctUntilChanged()
+    ){ resource , selectedId ->
+        val currentData = resource.data
+
+        val updatedData = currentData?.map { address ->
+            if (selectedId!= null) {
+                address.copy(isSelected = address.id == selectedId)
+            } else {
+                address
+            }
+        }?.toImmutableList()
+        resource.copy(data = updatedData)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(500),
+        initialValue = Resource()
+    )
+
+    // UI effects channel for one-time events (e.g., error messages, navigation)
     private val _uiEffect = Channel<CartUiEffect>(Channel.BUFFERED)
     val uiEffect = _uiEffect.receiveAsFlow()
 
+    // Base cart flow mapped to UI model
     private val cartFlow = getCartsUseCase().map { cart -> cart.toUiModel() }
 
+    // Selected menus flow combined with selection and reveal states
     private val selectedMenusFlow = combine(
         cartFlow,
         _internalState.map { it.selectedCartIds }.distinctUntilChanged(),
@@ -79,40 +127,33 @@ class CartViewModel @Inject  constructor(
         cartRes.menus.withUiState(selectedIds,revealedIds)
     }
 
-    private val selectedVoucherFlow = combine(
-        voucherState,
-        _internalState.map { it.selectedVoucherId }.distinctUntilChanged()
-    ) { voucherRes, selectedId ->
-        voucherRes.data?.find { it.id == selectedId }
-    }
+    // Currently selected address reference
+    private val selectedAddressFlow = addressState.map { resource ->
+        resource.data?.find { it.isSelected }
+    }.distinctUntilChanged()
 
-    private val selectedAddressFlow = combine(
-        addressState,
-        _internalState.map { it.selectedAddressId }.distinctUntilChanged()
-    ) { addressRes, selectedId ->
-        addressRes.data?.find { it.id == selectedId }
-    }
+    // Currently selected voucher reference
+    private val selectedVoucherFlow = voucherState.map { resource ->
+        resource.data?.find { it.isSelected }
+    }.distinctUntilChanged()
 
-    // 1. Filter menu yang dicentang dan pantau perubahannya
+    // Filtered list of menus that are currently checked/selected
     private val selectedMenus = selectedMenusFlow.map { menus ->
         menus.filter { it.isSelected }
     }.distinctUntilChanged { old, new ->
         old.map { it.cartId to it.quantity } == new.map { it.cartId to it.quantity }
     }
 
-    // 2. Gabungkan semua "pemicu" perubahan (Menu, Alamat, Voucher, Restoran)
+    // Combine all triggers needed for price calculation (Menus, Address, Voucher, Restaurant ID)
     private val calculationTriggerFlow = combine(
         selectedMenus,
         selectedAddressFlow,
         selectedVoucherFlow,
         cartFlow.map { it.restaurant.id }.distinctUntilChanged()
     ) { selectedMenus, address, voucher, restaurantId ->
-        Log.d("CartViewModel","SelectedMenus: $selectedMenus, Address: ${address?.id}")
-        // Validasi sederhana: kalau belum ada menu yang dicentang atau alamat belum dipilih
         if (selectedMenus.isEmpty() || address == null) {
             null
         } else {
-            // Langsung map datanya di sini
             Triple(
                 restaurantId,
                 address.id,
@@ -121,6 +162,7 @@ class CartViewModel @Inject  constructor(
         }
     }.distinctUntilChanged()
 
+    // Calculated price state fetched from server using debounced triggers
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val calculatedPriceState = calculationTriggerFlow
         .debounce(400L)
@@ -131,7 +173,6 @@ class CartViewModel @Inject  constructor(
                 val (meta, items) = pair
                 val (restaurantId, addressId, voucherId) = meta
 
-                // Tembak Use Case ke server di sini!
                 getCalculatePriceCartUseCase(
                     restaurantId = restaurantId,
                     voucherId = voucherId,
@@ -147,6 +188,7 @@ class CartViewModel @Inject  constructor(
             initialValue = null
         )
 
+    // Flow for internal UI flag states
     private val uiFlagsFlow = _internalState
         .map {
             UiFlags(
@@ -163,6 +205,7 @@ class CartViewModel @Inject  constructor(
         }
         .distinctUntilChanged()
 
+    // Combined selection state containing menus, vouchers, and addresses
     val selectionFlow = combine(
         selectedMenusFlow,
         selectedVoucherFlow,
@@ -171,6 +214,7 @@ class CartViewModel @Inject  constructor(
         Triple(menus, vouchers, addresses)
     }
 
+    // Final exposed UI state combining all flows
     val uiState: StateFlow<CartUiState> = combine(
             cartFlow,
             selectionFlow,
@@ -227,23 +271,16 @@ class CartViewModel @Inject  constructor(
             is CartUiEvent.OnShowRemoveItemSheet -> handleShowRemoveSheet(event.cartId)
             is CartUiEvent.OnDismissRemoveItemSheet -> _internalState.update { it.copy(isRemoveItemSheetVisible = false, selectedCart = null, revealedCartIds = emptySet()) }
             is CartUiEvent.OnRemoveCartItem -> handleRemoveItem(event.cartId)
+            is CartUiEvent.OnRevealChange -> handleOnRevealChange(event.cartItemId,event.isRevealed)
 
             // Location (Open/Close/Set from sheet)
-            is CartUiEvent.OnShowLocationSheet-> {
-                _internalState.update { it.copy(isLocationSheetVisible = true) }
-                loadAddresses()
-            }
-
+            is CartUiEvent.OnShowLocationSheet-> { _internalState.update { it.copy(isLocationSheetVisible = true) } }
             is CartUiEvent.OnDismissLocationSheet -> _internalState.update { it.copy(isLocationSheetVisible = false, selectedAddressId = null) }
             is CartUiEvent.OnAddressSelectionChanged -> handleAddressSelectionChanged(event.addressId)
             is CartUiEvent.OnSetLocationClicked -> handleSetLocationClicked()
 
             // Voucher (Open/Close/Set from sheet)
-            is CartUiEvent.OnShowVoucherSheet -> {
-                _internalState.update { it.copy(isVoucherSheetVisible = true) }
-                loadVouchers()
-            }
-
+            is CartUiEvent.OnShowVoucherSheet -> { _internalState.update { it.copy(isVoucherSheetVisible = true) } }
             is CartUiEvent.OnDismissVoucherSheet -> _internalState.update { it.copy(isVoucherSheetVisible = false, selectedVoucherId = null) }
             is CartUiEvent.OnApplyVoucherClicked -> handleApplyVoucherClicked()
             is CartUiEvent.OnVoucherSelectionChanged -> handleVoucherSelectionChanged(event.voucherId)
@@ -252,45 +289,12 @@ class CartViewModel @Inject  constructor(
             is CartUiEvent.OnCheckoutClicked -> handleCheckOutClicked()
             is CartUiEvent.OnDismissDoubleCheckSheet -> _internalState.update { it.copy(isDoubleCheckSheetVisible = false) }
             is CartUiEvent.OnShowDoubleCheckSheet -> _internalState.update { it.copy(isDoubleCheckSheetVisible = true) }
-            is CartUiEvent.OnRevealChange -> handleOnRevealChange(event.cartItemId,event.isRevealed)
 
             // Update Menu
             is CartUiEvent.OnDismissNoteSheet -> handleDismissEditNote()
-            is CartUiEvent.OnUpdateNoteItem-> handleUpdateNotesById(event.cartId,event.notes)
+            is CartUiEvent.OnUpdateNoteItem-> handleUpdateNotesById(event.notes)
             is CartUiEvent.OnNoteTextChange -> onNoteTextChanged(event.newNote)
             is CartUiEvent.OnNoteClicked -> handleClickEditNote(event.cartId)
-        }
-    }
-
-    private fun loadVouchers() {
-        viewModelScope.launch {
-            getUserAvailableVoucherUseCase().collect { result ->
-                _voucherState.update { currentState ->
-                    val newUiModels = result.toImmutableListState { it.toUiModel() }
-
-                    if(result is TasstyResponse.Loading && currentState.data!=null){
-                        newUiModels.copy(data = currentState.data)
-                    }else{
-                        newUiModels
-                    }
-                }
-            }
-        }
-    }
-
-    private fun loadAddresses() {
-        viewModelScope.launch {
-            getUserAddressUseCase().collect { result ->
-                _addressState.update { currentState ->
-                    val newUiModels = result.toImmutableListState { it.toUiModel() }
-
-                    if (result is TasstyResponse.Loading && currentState.data != null) {
-                        newUiModels.copy(data = currentState.data)
-                    } else {
-                        newUiModels
-                    }
-                }
-            }
         }
     }
 
@@ -334,6 +338,7 @@ class CartViewModel @Inject  constructor(
         }
     }
 
+    // Validates if cart has items before showing the delete-all confirmation sheet.
     private fun handleShowDeleteAllSheet() {
         viewModelScope.launch {
             val currentCart = cartFlow.first()
@@ -345,6 +350,7 @@ class CartViewModel @Inject  constructor(
         }
     }
 
+    // Clears all items from the current restaurant's cart
     private fun handleDeleteAll() {
         viewModelScope.launch {
             val currentCart = cartFlow.first()
@@ -400,6 +406,7 @@ class CartViewModel @Inject  constructor(
         }
     }
 
+    // Validates inputs and handles the checkout process.
     private fun handleCheckOutClicked() {
         viewModelScope.launch {
             val selectedMenus = selectedMenusFlow.first().filter { it.isSelected }
@@ -427,7 +434,7 @@ class CartViewModel @Inject  constructor(
             ).collect { result->
                 when(result){
                     is TasstyResponse.Error -> {
-                        _internalState.update { it.copy(isLoading = false) }
+                        _internalState.update { it.copy(isLoading = false, isDoubleCheckSheetVisible = false) }
                         _uiEffect.send(CartUiEffect.ShowError(result.meta.message))
                     }
                     is TasstyResponse.Loading -> {
@@ -453,6 +460,7 @@ class CartViewModel @Inject  constructor(
         }
     }
 
+    // Manages swipe action reveal state for cart items.
     private fun handleOnRevealChange(cartId: String, isRevealed: Boolean) {
         _internalState.update { state ->
             state.copy(
@@ -465,6 +473,7 @@ class CartViewModel @Inject  constructor(
         }
     }
 
+    // Handles note editing or redirects to menu customization if applicable.
     private fun handleClickEditNote(cartId: String) = viewModelScope.launch {
         val currentCart = cartFlow.first()
         val currentCartItem = currentCart.menus.find { it.cartId == cartId } ?: return@launch
@@ -481,15 +490,20 @@ class CartViewModel @Inject  constructor(
         }
     }
 
+    // Dismisses the edit note sheet.
     private fun handleDismissEditNote(){
-        _internalState.update { it.copy(isNoteSheetVisible = false) }
+        _internalState.update { it.copy(isNoteSheetVisible = false, note = "", selectedCart = null) }
     }
 
+    // Updates temporary note text in state as the user types.
     private fun onNoteTextChanged(text: String) {
         _internalState.update { it.copy(note = text)}
     }
 
-    private fun handleUpdateNotesById(cartId: String, notes: String){
+    // Updates cart notes through use case and dismisses sheet.
+    private fun handleUpdateNotesById(notes: String){
+        val cartId = _internalState.value.selectedCart?.cartId?:""
+
         viewModelScope.launch {
             updateCartNotesUseCase(cartId, notes)
             _internalState.update { it.copy(isNoteSheetVisible = false) }
@@ -497,7 +511,9 @@ class CartViewModel @Inject  constructor(
     }
 }
 
-
+/**
+ * Extension function to apply selection and swipe reveal states to list of cart items.
+ */
 fun List<CartItemUiModel>.withUiState(
     selectedIds: Set<String>,
     revealedIds: Set<String>

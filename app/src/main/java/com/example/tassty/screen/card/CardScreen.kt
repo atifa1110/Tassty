@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,7 +64,7 @@ fun CardScreen(
         uiState = uiState,
         onAddClick = onNavigateToAddCard,
         onNavigateBack = onNavigateBack,
-        onRemoveCard = viewModel::onSelectedAddress,
+        onRemoveCard = viewModel::onSelectedCard,
         onRevealChange = viewModel::onRevealChange
     )
 
@@ -74,7 +75,7 @@ fun CardScreen(
     ) {
         DeleteContent(
             title = R.string.sure_want_to_delete_this_card,
-            onDismissClick = viewModel::onDismissDeleteAddress,
+            onDismissClick = viewModel::onDismissDeleteCard,
             onDelete = {
                 viewModel.handleDeleteCardById(uiState.selectedCard?:"")
             }
@@ -102,14 +103,13 @@ fun CardContent(
     ) { padding ->
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxSize().testTag("lazy_card_payment")
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
             item {
                 HeaderTitleScreen(
-                    modifier = Modifier
-                        .fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth()
                         .padding(
                             start = 24.dp,
                             end = 24.dp, top = 24.dp
@@ -137,8 +137,7 @@ fun LazyListScope.cardSection(
 ) {
     val cardItems = resource.data.orEmpty()
     when{
-        resource.data == null ->{
-        }
+        resource.data == null -> {}
 
         resource.isLoading -> {
             items(3){
@@ -172,7 +171,7 @@ fun LazyListScope.cardSection(
     }
 }
 
-//@Preview(showBackground = true, name = "Light Mode")
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun CardLightPreview() {
     TasstyTheme{
@@ -190,7 +189,7 @@ fun CardLightPreview() {
 }
 
 
-//@Preview(showBackground = true, name = "Dark Mode")
+@Preview(showBackground = true, name = "Dark Mode")
 @Composable
 fun CardDarkPreview(){
     TasstyTheme (darkTheme = true){
