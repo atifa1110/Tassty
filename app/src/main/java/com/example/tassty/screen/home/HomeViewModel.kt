@@ -86,19 +86,6 @@ class HomeViewModel @Inject constructor(
         }
     }.distinctUntilChanged()
 
-//    @OptIn(ExperimentalCoroutinesApi::class)
-//    private val menuFlow = _refreshTrigger.flatMapLatest { isRefreshed ->
-//        combine(
-//            getRecommendedMenusForHomeUseCase(isRefreshed),
-//            getSuggestedMenusUseCase(fetchFromRemote = isRefreshed),
-//        ) { recommended, suggested ->
-//            HomeMenuSection(
-//                recommendedMenus = recommended.toImmutableListState { it.toUiModel() },
-//                suggestedMenus = suggestedResource
-//            )
-//        }
-//    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     private val menuFlow = _refreshTrigger
         .flatMapLatest { isRefreshed ->
@@ -135,10 +122,8 @@ class HomeViewModel @Inject constructor(
             isRefreshing = it.isRefreshing,
             isCollectionSheetVisible = it.isCollectionSheetVisible,
             isAddCollectionSheet = it.isAddCollectionSheet,
-            isDetailMenuModalVisible = it.isDetailMenuModalVisible,
             newCollectionName = it.newCollectionName,
-            errorMessage = it.errorMessage,
-            quantity = it.quantity
+            errorMessage = it.errorMessage
         )
     }.distinctUntilChanged()
 
@@ -150,7 +135,6 @@ class HomeViewModel @Inject constructor(
         menuFlow,
         collectionsFlow,
     ) { internal, auth, content, menu, collections ->
-
         HomeUiState(
             greeting = getGreetingMessage(),
             userName = auth.user.name ?: "Guest",
@@ -165,9 +149,7 @@ class HomeViewModel @Inject constructor(
             isRefreshing = internal.isRefreshing,
             isCollectionSheetVisible = internal.isCollectionSheetVisible,
             isAddCollectionSheet = internal.isAddCollectionSheet,
-            isDetailMenuModalVisible = internal.isDetailMenuModalVisible,
-            newCollectionName = internal.newCollectionName,
-            quantity = internal.quantity
+            newCollectionName = internal.newCollectionName
         )
     }.stateIn(
         scope = viewModelScope,
@@ -202,11 +184,6 @@ class HomeViewModel @Inject constructor(
             try {
                 _refreshTrigger.emit(true)
             } catch (e: Exception) {
-                Log.e(
-                    "HomeViewModel",
-                    "Error saat pull refresh: ${e.message}",
-                    e
-                )
                 _internalState.update {
                     it.copy(isRefreshing = false)
                 }
@@ -215,22 +192,18 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun handleRefreshAction() = viewModelScope.launch {
-        Log.d("HomeViewModel","Button Refresh is Click")
         _internalState.update { it.copy(isRefreshing = true) }
         getRefreshTokenUseCase().collect { response ->
             when(response){
                 is TasstyResponse.Error -> {
-                    Log.d("HomeViewModel","Refresh Token Error")
                     _internalState.update { it.copy(isRefreshing = false) }
                     _uiEffect.send(HomeEffect.ShowSnackbar(response.meta.message))
                 }
                 is TasstyResponse.Loading -> {
-                    Log.d("HomeViewModel","Refresh Token Loading")
                     _internalState.update { it.copy(isRefreshing = true) }
                 }
                 is TasstyResponse.Success  -> {
                     _internalState.update { it.copy(isRefreshing = false) }
-                    Log.d("HomeViewModel","Refresh Token Success Tersimpan")
                     _refreshTrigger.emit(true)
                 }
             }
@@ -261,7 +234,13 @@ class HomeViewModel @Inject constructor(
                     menu = menu.toDomain(),
                     collectionIdsFromUser = selectedIds
                 )
-                _internalState.update { it.copy(isCollectionSheetVisible = false) }
+                _internalState.update {
+                    it.copy(
+                        isCollectionSheetVisible = false,
+                        menuForCollection = null,
+                        selectedCollectionIds = emptySet()
+                    )
+                }
             } catch (e: Exception) {
                 _uiEffect.send(HomeEffect.ShowSnackbar(e.message?:""))
             }
