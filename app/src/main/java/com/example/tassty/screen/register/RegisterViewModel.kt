@@ -59,11 +59,44 @@ class RegisterViewModel @Inject constructor(
     private val _events = MutableSharedFlow<RegisterEvent>()
     val events: SharedFlow<RegisterEvent> = _events.asSharedFlow()
 
-    fun onFullNameChange(newName: String) = _internalState.update { it.copy(fullName = newName, fullNameError = null) }
+    fun onFullNameChange(newName: String) {
+        val nameErrorRes = if (newName.isBlank()) {
+            InputValidator.validateNotEmpty(newName)
+        } else null
 
-    fun onEmailChange(email: String) = _internalState.update { it.copy(email = email, emailError = null) }
+        _internalState.update {
+            it.copy(
+                fullName = newName,
+                fullNameError = nameErrorRes?.let { res -> UiText.StringResource(res, "Name") }
+            )
+        }
+    }
 
-    fun onPasswordChange(password: String) = _internalState.update { it.copy(password = password, passwordError = null) }
+    fun onEmailChange(email: String) {
+        val emailErrorRes = if (email.isBlank()) {
+            InputValidator.validateNotEmpty(email)
+        } else null
+
+        _internalState.update {
+            it.copy(
+                email = email,
+                emailError = emailErrorRes?.let { res -> UiText.StringResource(res, "Email") }
+            )
+        }
+    }
+
+    fun onPasswordChange(password: String) {
+        val passwordErrorRes = if(password.isBlank()){
+            InputValidator.validateNotEmpty(password)
+        } else null
+
+        _internalState.update {
+            it.copy(
+                password = password,
+                passwordError = passwordErrorRes?.let { res -> UiText.StringResource(resId = res, "Password") }
+            )
+        }
+    }
 
     fun onTermCheckChanged(isChecked: Boolean) = _internalState.update { it.copy(isTermSelected = isChecked) }
 
