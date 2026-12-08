@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -103,6 +104,7 @@ fun EditTextHeader(
 fun TextFieldComponent(
     modifier: Modifier = Modifier,
     text: String,
+    testTag : String = "error_text",
     onTextChanged: (String) -> Unit,
     placeholder: String,
     textError: UiText? = null,
@@ -168,14 +170,19 @@ fun TextFieldComponent(
     )
 
     if(errorMessage.isNotEmpty()){
-        TextFieldError(textError = errorMessage)
+        TextFieldError(
+            modifier = Modifier.testTag(testTag),
+            textError = errorMessage
+        )
     }
 }
 
 @Composable
-fun TextFieldError(textError: String) {
-    Row (
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+fun TextFieldError(
+    modifier: Modifier = Modifier,
+    textError: String
+) {
+    Row (horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ){
         Image(
@@ -183,7 +190,7 @@ fun TextFieldError(textError: String) {
             contentDescription = "information",
         )
         Text(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             text = textError,
             style = LocalCustomTypography.current.bodySmallMedium,
             color = Pink600
@@ -193,6 +200,7 @@ fun TextFieldError(textError: String) {
 
 @Composable
 fun EmailComponent(
+    modifier: Modifier = Modifier,
     placeholder: String = "Enter your email",
     text: String,
     textError: UiText?,
@@ -200,7 +208,9 @@ fun EmailComponent(
     onTextChanged: (String) -> Unit,
 ) {
     TextFieldComponent(
+        modifier = modifier,
         text = text,
+        testTag = "error_text_email",
         onTextChanged = onTextChanged,
         placeholder = placeholder,
         leadingIcon = iconVector(Icons.Default.Email),
@@ -215,6 +225,7 @@ fun EmailComponent(
 
 @Composable
 fun EmailSection(
+    modifier: Modifier = Modifier,
     label: String = stringResource(R.string.email_address),
     enabled: Boolean = true,
     email: String,
@@ -223,6 +234,7 @@ fun EmailSection(
 ) {
     EditTextHeader(label = label) {
         EmailComponent(
+            modifier = modifier,
             text = email,
             enabled = enabled,
             textError = emailError,
@@ -233,6 +245,7 @@ fun EmailSection(
 
 @Composable
 fun PasswordComponent(
+    modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.enter_password),
     enabled: Boolean = true,
     text: String,
@@ -242,7 +255,9 @@ fun PasswordComponent(
     var isVisible by remember { mutableStateOf(false) }
 
     TextFieldComponent(
+        modifier = modifier,
         text = text,
+        testTag = "error_text_password",
         onTextChanged = onTextChanged,
         placeholder = placeholder,
         leadingIcon = iconVector(Icons.Default.Lock),
@@ -269,6 +284,7 @@ fun PasswordComponent(
 
 @Composable
 fun PasswordSection(
+    modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.password),
     enabled: Boolean = true,
     label: String = stringResource(R.string.password),
@@ -278,6 +294,7 @@ fun PasswordSection(
 ) {
     EditTextHeader(label = label) {
         PasswordComponent(
+            modifier = modifier,
             placeholder = placeholder,
             enabled = enabled,
             text = password,
@@ -289,6 +306,7 @@ fun PasswordSection(
 
 @Composable
 fun TextComponent(
+    modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.enter_your_name),
     enabled: Boolean = true,
     text: String,
@@ -298,6 +316,7 @@ fun TextComponent(
     leadingIcon: Int? = null,
 ) {
     TextFieldComponent(
+        modifier = modifier,
         text = text,
         enabled = enabled,
         onTextChanged = onTextChanged,
@@ -314,6 +333,7 @@ fun TextComponent(
 
 @Composable
 fun TextSection(
+    modifier: Modifier = Modifier,
     label: String = "Name",
     placeholder: String = "Enter name",
     enabled: Boolean = true,
@@ -325,6 +345,7 @@ fun TextSection(
 ) {
     EditTextHeader(label = label) {
         TextComponent(
+            modifier = modifier,
             placeholder = placeholder,
             text = text,
             enabled= enabled,

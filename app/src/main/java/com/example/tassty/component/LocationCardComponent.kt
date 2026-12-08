@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -91,9 +92,12 @@ fun NearbyMapBox(
                 restaurant.first().locationDetail.latitude,
                 restaurant.first().locationDetail.longitude
             )
-            cameraPositionState.move(
-                CameraUpdateFactory.newLatLngZoom(firstLocation, 15f)
-            )
+            try {
+                cameraPositionState.move(
+                    CameraUpdateFactory.newLatLngZoom(firstLocation, 15f)
+                )
+            } catch (e: Exception) {
+            }
         }
     }
 
@@ -210,7 +214,7 @@ fun LocationCard(
     address: UserAddressUiModel
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("location_card_${address.id}"),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = LocalCustomColors.current.cardBackground
@@ -263,15 +267,14 @@ fun LocationCard(
 @Composable
 fun LocationSelectorCard(
     address: UserAddressUiModel,
-    isSelected: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = { onCheckedChange(isSelected) }),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = { onCheckedChange(!address.isSelected) }).testTag("location_selector_card_${address.id}"),
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(width= 1.dp, color = if(isSelected) Orange500 else Neutral40),
+        border = BorderStroke(width= 1.dp, color = if(address.isSelected) Orange500 else Neutral40),
         colors = CardDefaults.cardColors(
-            containerColor = if(isSelected) LocalCustomColors.current.selectedOrangeBackground else LocalCustomColors.current.background
+            containerColor = if(address.isSelected) LocalCustomColors.current.selectedOrangeBackground else LocalCustomColors.current.background
         )
     ) {
         Row(
@@ -311,8 +314,8 @@ fun LocationSelectorCard(
             }
             Spacer(Modifier.width(8.dp))
             Checkbox(
-                checked = isSelected,
-                onCheckedChange = onCheckedChange,
+                checked = address.isSelected,
+                onCheckedChange = null,
                 modifier = Modifier.padding(0.dp).size(24.dp),
                 colors = CheckboxDefaults.colors(
                     checkedColor = Orange500,
@@ -416,8 +419,7 @@ fun PreviewLocationCard() {
         LocationCard(address = UserData.addresses[0])
         LocationSelectorCard(
             address = UserData.addresses[0],
-            onCheckedChange = {},
-            isSelected = false
+            onCheckedChange = {}
         )
         LocationLardCard(UserData.addresses[0])
     }

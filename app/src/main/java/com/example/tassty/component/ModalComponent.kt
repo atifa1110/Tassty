@@ -21,11 +21,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -53,7 +55,6 @@ import com.example.tassty.ui.theme.LocalCustomTypography
 import com.example.tassty.ui.theme.Neutral10
 import com.example.tassty.ui.theme.Neutral100
 import com.example.tassty.ui.theme.Neutral40
-import com.example.tassty.ui.theme.Neutral60
 import com.example.tassty.ui.theme.Neutral70
 import com.example.tassty.ui.theme.Orange500
 import com.example.tassty.ui.theme.TasstyTheme
@@ -86,7 +87,7 @@ fun CustomBottomSheet(
     if (scrimAlpha > 0f || visible) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxSize().testTag("custom_box")
                 .background(LocalCustomColors.current.modalBackground.copy(alpha = scrimAlpha))
                 .clickable(
                     enabled = true,
@@ -144,21 +145,18 @@ fun CollectionContent(
     }
 
     Column(modifier = Modifier
-        .fillMaxWidth()
-        .clip(
-            RoundedCornerShape(
-                topStart = 24.dp, topEnd = 24.dp
-            )
-        )
-        .background(LocalCustomColors.current.cardBackground)
+        .fillMaxWidth().testTag("collection_content")
+        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ).background(LocalCustomColors.current.cardBackground)
         .padding(top = 24.dp, bottom = 24.dp)
     ) {
         HeaderModalTitleSubtitle(
-            modifier = Modifier,
+            modifier = Modifier.testTag("header_save_collection"),
             title = R.string.save_to_collection,
             subtitle = R.string.save_your_favorite
         ){
             TopBarButton(
+                testTag = "collection_add_button",
                 icon = Icons.Default.Add,
                 boxColor = Orange500,
                 iconColor = Neutral10,
@@ -167,16 +165,17 @@ fun CollectionContent(
         }
         Divider32()
         LazyColumn(
-            modifier = Modifier
+            modifier = Modifier.testTag("collection_lazy")
                 .weight(1f, fill = false)
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item {
+            item(key = "header_collection") {
                 HeaderListItemCountTitle(
                     itemCount = items.size,
                     title = "Collection",
                     modifier = Modifier.padding(bottom = 12.dp)
+                        .testTag("collection_header_section")
                 )
             }
 
@@ -191,7 +190,9 @@ fun CollectionContent(
                 ) { collection ->
                     CollectionCard(
                         collection = collection,
-                        onCheckedChange = { onCollectionSelected(collection.id, it) }
+                        onCheckedChange = { isChecked ->
+                            onCollectionSelected(collection.id, isChecked)
+                        }
                     )
                 }
             }
@@ -200,7 +201,7 @@ fun CollectionContent(
         Spacer(Modifier.height(24.dp))
         ButtonComponent(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().testTag("collection_save_button")
                 .padding(horizontal = 24.dp),
             enabled = items.isNotEmpty(),
             labelResId = R.string.save,
@@ -216,7 +217,7 @@ fun CollectionAddContent(
     onDismissClick:() -> Unit,
     onAddCollection: () -> Unit
 ){
-    Column(modifier = Modifier
+    Column(modifier = Modifier.testTag("collection_add_content")
         .fillMaxWidth()
         .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
         .background(LocalCustomColors.current.cardBackground)
@@ -226,6 +227,7 @@ fun CollectionAddContent(
             title = R.string.create_collection
         ) {
             TopBarButton(
+                testTag = "collection_dismiss_button",
                 icon = R.drawable.arrow_left,
                 boxColor = LocalCustomColors.current.background,
                 iconColor = LocalCustomColors.current.iconFocused,
@@ -234,17 +236,20 @@ fun CollectionAddContent(
         }
 
         Divider32()
-        Column(Modifier.padding(horizontal = 24.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
             TextSection(
+                modifier = Modifier.testTag("collection_name_input"),
                 label = stringResource(R.string.collection_name),
                 placeholder = stringResource(R.string.enter_collection_name),
                 leadingIcon = R.drawable.collection,
                 text = collectionName,
                 onTextChanged = onValueName
             )
-            Spacer(Modifier.height(24.dp))
             ButtonComponent(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("collection_create_button"),
                 enabled = collectionName.isNotEmpty(),
                 labelResId = R.string.create,
                 onClick = onAddCollection
@@ -284,7 +289,8 @@ fun CollectionEditContent(
 
         Divider32()
 
-        Column(Modifier.padding(horizontal = 24.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)) {
             TextSection(
                 label = stringResource(R.string.collection_name),
                 placeholder = stringResource(R.string.enter_collection_name),
@@ -292,7 +298,6 @@ fun CollectionEditContent(
                 text = collectionName,
                 onTextChanged = onValueName
             )
-            Spacer(Modifier.height(24.dp))
             ButtonComponent(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = collectionName.isNotEmpty(),
@@ -376,7 +381,7 @@ fun ModalStatusContent(
     imageContent : @Composable () -> Unit
 ){
     Column(
-        modifier = Modifier
+        modifier = Modifier.testTag("modal_status_content")
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             .background(LocalCustomColors.current.cardBackground)
@@ -387,7 +392,12 @@ fun ModalStatusContent(
         Spacer(Modifier.height(24.dp))
         StatusModalContent(title = title,subtitle = subtitle)
         Divider32()
-        TextButton(text = buttonTitle, textColor = Orange500, onClick = onClick)
+        TextButton(
+            modifier = Modifier.testTag("modal_button"),
+            text = buttonTitle,
+            textColor = Orange500,
+            onClick = onClick
+        )
     }
 }
 
@@ -489,19 +499,23 @@ fun SortContent(
             .padding(vertical = 24.dp)
     ) {
         HeaderModalTitle(
+            modifier = Modifier.testTag("sort_rest_by"),
             title = R.string.sort_restos_by
         ) {
             ResetButton(onClick=onResetSort)
         }
+
         Divider32()
+
         RadioFilterTitleSection(
             isTitleShown = false,
             options = sortList,
             onOptionSelected = { key -> onUpdateDraftFilter(FilterCategory.SORT,key) }
         )
+
         ButtonComponent(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().testTag("apply_sort_button")
                 .padding(
                     top = 24.dp,
                     start = 24.dp, end = 24.dp
@@ -525,7 +539,7 @@ fun FilterContent(
 ){
     LazyColumn(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("filter_lazy_content")
             .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             .background(LocalCustomColors.current.cardBackground)
             .padding(vertical = 24.dp)
@@ -583,7 +597,7 @@ fun FilterContent(
         item (key= "button_content"){
             ButtonComponent(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth().testTag("apply_filter_button")
                     .padding(horizontal = 24.dp),
                 enabled = true,
                 labelResId = R.string.apply,
@@ -601,7 +615,7 @@ fun CartRemoveMenuContent(
 ){
     if(cart!= null){
         Column(modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("cart_remove_menu_content")
             .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             .background(LocalCustomColors.current.cardBackground)
             .padding(top = 24.dp, bottom = 32.dp),
@@ -626,14 +640,13 @@ fun CartRemoveMenuContent(
 
 @Composable
 fun CartEditContent(
-    cartId: String,
     text: String,
     onTextChange:(String)-> Unit,
-    onUpdateCart: (String, String) -> Unit,
+    onUpdateCart: (String) -> Unit,
     onDismiss: () -> Unit
 ){
     Column(modifier = Modifier
-        .fillMaxWidth()
+        .fillMaxWidth().testTag("cart_edit_content")
         .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
         .background(LocalCustomColors.current.cardBackground)
         .padding(top = 24.dp, bottom = 32.dp).imePadding()
@@ -642,6 +655,7 @@ fun CartEditContent(
             title = R.string.edit_notes
         ) {
             TopBarButton(
+                testTag = "dismiss_button",
                 icon = Icons.Default.Clear,
                 boxColor = LocalCustomColors.current.background,
                 iconColor = LocalCustomColors.current.iconFocused,
@@ -656,6 +670,7 @@ fun CartEditContent(
             .padding(horizontal = 24.dp)
         ){
             TextSection(
+                modifier = Modifier.testTag("notes"),
                 text = text,
                 singleLine = false,
                 onTextChanged = onTextChange,
@@ -665,11 +680,11 @@ fun CartEditContent(
             )
             Spacer(Modifier.height(24.dp))
             ButtonComponent(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("update_notes_button"),
                 enabled = true,
                 labelResId = R.string.update,
                 onClick = {
-                    onUpdateCart(cartId, text)
+                    onUpdateCart(text)
                 }
             )
         }
@@ -678,7 +693,6 @@ fun CartEditContent(
 
 @Composable
 fun CartDeliveryLocationContent(
-    selectedId: String?,
     resource: Resource<ImmutableList<UserAddressUiModel>>,
     onAddressChange: (String) -> Unit,
     onSetLocationClicked:() -> Unit,
@@ -725,6 +739,7 @@ fun CartDeliveryLocationContent(
             }
 
             TopBarButton(
+                testTag = "dismiss_button",
                 icon = Icons.Default.Clear,
                 boxColor = LocalCustomColors.current.background,
                 iconColor = LocalCustomColors.current.iconFocused,
@@ -736,7 +751,7 @@ fun CartDeliveryLocationContent(
 
         LazyColumn(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().testTag("address_lazy_column")
                 .weight(1f, fill = false)
                 .padding(horizontal = 24.dp)
         ) {
@@ -759,9 +774,10 @@ fun CartDeliveryLocationContent(
                 items(items, key = { it.id }) { address ->
                     LocationSelectorCard(
                         address = address,
-                        onCheckedChange = { onAddressChange(address.id) },
-                        isSelected = address.id == selectedId
+                        onCheckedChange = { onAddressChange(address.id) }
                     )
+
+                    Spacer(Modifier.padding(bottom = 12.dp))
                 }
             }
         }
@@ -769,7 +785,7 @@ fun CartDeliveryLocationContent(
         Spacer(Modifier.height(24.dp))
         ButtonComponent(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().testTag("confirm_button")
                 .padding(horizontal = 24.dp),
             enabled = items.isNotEmpty(),
             labelResId = R.string.confirm,
@@ -780,7 +796,6 @@ fun CartDeliveryLocationContent(
 
 @Composable
 fun CartPromoContent(
-    selectedId: String?,
     resource: Resource<ImmutableList<VoucherUiModel>>,
     onVoucherSelectionChanged: (String) -> Unit,
     onApplyVoucherClicked: () -> Unit,
@@ -799,6 +814,7 @@ fun CartPromoContent(
             title = R.string.choose_promo
         ) {
             TopBarButton(
+                testTag = "dismiss_button",
                 icon = Icons.Default.Clear,
                 boxColor = LocalCustomColors.current.background,
                 iconColor = LocalCustomColors.current.iconFocused,
@@ -813,6 +829,7 @@ fun CartPromoContent(
         ) {
             VerticalTitleItemCountSection(
                 itemCount = items.size,
+                testTag = "voucher_lazy_column",
                 headerText = stringResource(R.string.vouchers)
             ) {
                 if (items.isEmpty()) {
@@ -823,8 +840,7 @@ fun CartPromoContent(
                     items(items = items, key = { it.id }) { item ->
                         VoucherSelectorCard(
                             voucher = item,
-                            onCheckedChange = { onVoucherSelectionChanged(item.id) },
-                            isSelected = item.id == selectedId
+                            onCheckedChange = { onVoucherSelectionChanged(item.id) }
                         )
                     }
                 }
@@ -833,7 +849,7 @@ fun CartPromoContent(
 
         ButtonComponent(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().testTag("confirm_button")
                 .padding(horizontal = 24.dp, vertical = 32.dp),
             enabled = items.isNotEmpty(),
             labelResId = R.string.confirm,
@@ -1189,7 +1205,7 @@ fun DeleteAllCartContent(
     onDelete: () -> Unit
 ){
     Column(modifier = Modifier
-        .fillMaxWidth()
+        .fillMaxWidth().testTag("delete_all_sheet_content")
         .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
         .background(LocalCustomColors.current.cardBackground)
         .padding(top = 24.dp, bottom = 32.dp),

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,10 +41,8 @@ import com.example.tassty.R
 import com.example.tassty.model.FilterUiMapper
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.LocalCustomTypography
-import com.example.tassty.ui.theme.Neutral20
 import com.example.tassty.ui.theme.Neutral40
 import com.example.tassty.ui.theme.Orange500
-import com.example.tassty.ui.theme.TasstyTheme
 import kotlin.collections.forEach
 
 @Composable
@@ -237,7 +236,7 @@ fun RadioFilterItem(
 ){
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("radio_filter_item_$label")
             .clickable(onClick = onSelect),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -261,12 +260,3 @@ fun RadioFilterItem(
     }
 }
 
-@Preview
-@Composable
-fun PreviewOption(){
-    TasstyTheme {
-        Column (modifier = Modifier.background(LocalCustomColors.current.background)){
-            ShimmerListSearchChip()
-        }
-    }
-}

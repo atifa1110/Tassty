@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
@@ -64,7 +65,7 @@ fun EmptySearchResult(
 fun EmptySearchContent(){
     Column (
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth().testTag("empty_search_content")
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ){
@@ -96,6 +97,7 @@ fun EmptySearchContent(){
 @Composable
 fun EmptyContent(
     title: String,
+    testTag: String = "empty_section",
     highlight: String = stringResource(R.string.exclamation),
     subtitle: String,
     buttonText: String = "",
@@ -112,7 +114,8 @@ fun EmptyContent(
     onClick: (() -> Unit)? = null
 ){
     Column (
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth().testTag(testTag),
         horizontalAlignment = Alignment.CenterHorizontally
     ){
         contentImage()
@@ -168,6 +171,7 @@ fun EmptyCartContent(
 ){
     EmptyContent(
         title = stringResource(R.string.your_cart_is_empty),
+        testTag = "recommended_restaurant_button",
         subtitle = stringResource(R.string.start_exploring_your_favorite),
         buttonText = "Find recommended restaurants",
         icon = R.drawable.empty_cart,
@@ -199,6 +203,7 @@ fun EmptyCollectionContent(){
 @Composable
 fun EmptyCollectionSmallContent(){
     EmptyContent(
+        testTag = "collection_empty_section",
         title = stringResource(R.string.your_collection_is_empty),
         subtitle = stringResource(R.string.add_your_favorite_menus_by_clicking),
         icon = R.drawable.phone_boarding,
@@ -336,12 +341,13 @@ fun LoadingOverlay(
 
 @Composable
 fun ErrorScreen(
+    modifier: Modifier = Modifier ,
     onClick: () -> Unit = {}
 ){
     Column (
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 24.dp).testTag("error_screen"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ){
@@ -355,7 +361,7 @@ fun ErrorScreen(
 
         Text(
             textAlign = TextAlign.Center,
-            text = "Sorry!",
+            text = stringResource(R.string.sorry),
             style = LocalCustomTypography.current.h2Bold,
             color = LocalCustomColors.current.headerText
         )
@@ -364,7 +370,7 @@ fun ErrorScreen(
 
         Text(
             textAlign = TextAlign.Center,
-            text = "Failed to connect. Please check \nyour internet connection.",
+            text = stringResource(R.string.failed_to_connect),
             style = LocalCustomTypography.current.bodyLargeRegular,
             color = LocalCustomColors.current.text
         )
@@ -372,6 +378,7 @@ fun ErrorScreen(
         Spacer(Modifier.height(24.dp))
 
         ButtonComponent(
+            modifier = Modifier.testTag("refresh_button"),
             enabled = true,
             labelResId = R.string.refresh,
             onClick = onClick
@@ -380,19 +387,28 @@ fun ErrorScreen(
 }
 
 @Composable
-fun LoadingRowState(){
-    Row (modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center){
+fun LoadingRowState(
+    testTag: String = "loading_row_section"
+){
+    Row (
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag),
+        horizontalArrangement = Arrangement.Center
+    ){
         CircularProgressIndicator(color = Orange500)
     }
 }
 
 @Composable
 fun ErrorListState(
-    title : String,
+    title : String = "",
+    testTag: String = "error_section",
     onRetry: () -> Unit
 ){
-    Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+    Column(modifier = Modifier
+        .padding(horizontal = 24.dp)
+        .testTag(testTag)) {
         Text(
             text = title,
             style = LocalCustomTypography.current.h5Bold,
@@ -413,6 +429,7 @@ fun ErrorListState(
                 modifier = Modifier.size(20.dp)
             )
             Text(
+                modifier = Modifier.testTag("refresh_button_text"),
                 text = "Refresh",
                 style = LocalCustomTypography.current.bodySmallMedium,
                 color = LocalCustomColors.current.text

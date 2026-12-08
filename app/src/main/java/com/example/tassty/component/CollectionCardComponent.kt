@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,11 +33,14 @@ import com.example.tassty.util.CollectionData
 
 @Composable
 fun CollectionCard(
+    modifier: Modifier = Modifier,
     collection: CollectionUiModel,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable{onCheckedChange(!collection.isSelected)},
+        modifier = modifier.fillMaxWidth().testTag("collection_card").clickable(onClick = {
+            onCheckedChange(!collection.isSelected)
+        }),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(width=1.dp, color = if(collection.isSelected) Orange500 else Neutral40),
         colors = CardDefaults.cardColors(containerColor = if (collection.isSelected) LocalCustomColors.current.selectedOrangeBackground else LocalCustomColors.current.cardBackground2)
@@ -67,13 +71,13 @@ fun CollectionCard(
             }
 
             Checkbox(
+                modifier = Modifier.padding(0.dp).size(24.dp),
                 checked = collection.isSelected,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = null,
                 colors = CheckboxDefaults.colors(
                     checkedColor = Orange500,
                     uncheckedColor = Neutral40
-                ),
-                modifier = Modifier.padding(0.dp).size(24.dp)
+                )
             )
         }
     }

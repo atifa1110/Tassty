@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -166,7 +167,7 @@ fun CustomBorderChip(
         labelColor = if(selected) LocalCustomColors.current.headerText else LocalCustomColors.current.text,
         modifier = Modifier.border(1.dp,if(selected) LocalCustomColors.current.selectedOrangeStroke else LocalCustomColors.current.border,
             RoundedCornerShape(100.dp)
-        ).clickable(onClick = onClick)
+        ).clickable(onClick = onClick).testTag("chip_filter_item_$label")
     )
 }
 
@@ -211,7 +212,7 @@ fun CustomFilterChip(
 
     CustomShortChip(
         modifier = Modifier.border(1.dp,palette.borderColor,
-            RoundedCornerShape(100.dp)).clickable(onClick = onClick),
+            RoundedCornerShape(100.dp)).clickable(onClick = onClick).testTag("filter_chip_${option.label}"),
         image = FilterUiMapper.getDrawable(option.iconRes),
         color = palette.backgroundColor,
         iconColor = palette.iconColor,

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +109,7 @@ fun FoodCircleImageWithOverlays(
         }
 
         FavoriteButton(
-            modifier = Modifier.align(Alignment.TopEnd),
+            modifier = Modifier.align(Alignment.TopEnd).testTag("favorite_button_${menu.id}"),
             isWishlist = menu.isWishlist,
             onClick = onFavoriteClick
         )
@@ -269,6 +270,7 @@ fun FoodGridCardContent(
         ) {
             FoodPriceText(price= menu.formatPrice, color = Orange500)
             FloatingAddButton(
+                modifier = Modifier.testTag("add_cart_button_${menu.id}"),
                 iconSize = 16.dp,
                 actionSize = 30.dp,
                 onClick = onAddToCart
@@ -430,6 +432,7 @@ fun FoodWideListCardContent(
                 )
             }
             FavoriteButton(
+                modifier = Modifier.testTag("favorite_button_${menu.id}"),
                 isWishlist = menu.isWishlist,
                 onClick = onFavoriteClick
             )
@@ -441,6 +444,7 @@ fun FoodWideListCardContent(
         ) {
             FoodPriceText(price = menu.formatPrice, color = Orange500)
             FloatingAddButton(
+                modifier = Modifier.testTag("add_cart_button_${menu.id}"),
                 iconSize = 16.dp,
                 actionSize = 30.dp,
                 onClick = onAddToCart

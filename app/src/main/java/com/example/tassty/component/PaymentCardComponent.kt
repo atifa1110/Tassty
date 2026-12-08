@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -253,9 +254,9 @@ fun DebitPaymentCard(
     onCheckChanged: () -> Unit
 ) {
     Card (
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(180.dp).clickable(onClick = onCheckChanged),
+        modifier = Modifier.testTag("debit_payment_card_${card.id}")
+            .fillMaxWidth().height(180.dp)
+            .clickable(onClick = onCheckChanged),
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, color.borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -280,7 +281,7 @@ fun DebitPaymentCard(
                 if(isSelected) {
                     Checkbox(
                         checked = card.isSelected,
-                        onCheckedChange = {onCheckChanged()},
+                        onCheckedChange = null,
                         modifier = Modifier.align(Alignment.TopEnd),
                         colors = CheckboxDefaults.colors(
                             checkmarkColor = Neutral10,

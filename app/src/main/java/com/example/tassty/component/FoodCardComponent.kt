@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,7 +33,7 @@ fun FoodTinyGridCard(
     menu : MenuUiModel
 ) {
     Card(
-        modifier = Modifier.width(96.dp),
+        modifier = Modifier.width(96.dp).testTag("food_tiny_grid_card"),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
@@ -56,7 +57,7 @@ fun FoodGridCard(
     onAddToCart:() -> Unit
 ) {
     Card(
-        modifier = Modifier.width(140.dp),
+        modifier = Modifier.width(140.dp).testTag("food_grid_card"),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.cardBackground),
     ) {
@@ -64,9 +65,9 @@ fun FoodGridCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ){
             FoodCircleImageWithOverlays(
+                modifier = Modifier.height(120.dp),
                 menu = menu,
                 onFavoriteClick = { onFavoriteClick(menu) },
-                modifier = Modifier.height(120.dp)
             )
 
             FoodGridCardContent(menu = menu,onAddToCart = onAddToCart)
@@ -132,7 +133,7 @@ fun FoodLargeGridCard(
     onAddToCart: () -> Unit
 ){
     Card(
-        modifier = modifier.width(157.dp),
+        modifier = modifier.width(157.dp).testTag("food_large_grid_card"),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = LocalCustomColors.current.cardBackground
@@ -190,7 +191,7 @@ fun FoodWideListCard(
     onAddToCart: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("food_wide_list_card_${menu.id}"),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.cardBackground)
     ) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.core.data.source.remote.network.Resource
@@ -176,6 +177,7 @@ fun HorizontalTitleItemCountButtonSection(
 @Composable
 fun VerticalTitleItemCountSection(
     modifier: Modifier = Modifier,
+    testTag: String = "",
     itemCount: Int,
     headerText: String,
     content: LazyListScope.() -> Unit
@@ -191,7 +193,7 @@ fun VerticalTitleItemCountSection(
         )
 
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(testTag),
             contentPadding = PaddingValues(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -236,7 +238,7 @@ fun LazyListScope.restaurantMenuListBlock(
     restaurantItems: List<RestaurantMenuUiModel>,
     onNavigateToDetail: (String) -> Unit
 ) {
-    item {
+    item(key = "header_restaurant_list") {
         HeaderListItemCountTitle(
             itemCount = itemCount,
             title = headerText,
@@ -345,11 +347,14 @@ fun RestaurantContentSection(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ){
         Column (Modifier.padding(horizontal = 24.dp)){
-            RestaurantLargeListCard(restaurant = restaurant,
-                onClick = {onNavigateToDetail(restaurant.id)})
+            RestaurantLargeListCard(
+                restaurant = restaurant,
+                onClick = {onNavigateToDetail(restaurant.id)}
+            )
         }
 
         LazyRow(
+            modifier = Modifier.testTag("menus_lazy_row"),
             contentPadding = PaddingValues(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -376,7 +381,7 @@ fun LazyListScope.cartVerticalListBlock(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 24.dp).testTag("cart_list_section"),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             ItemCountTitleText(itemCount = cart.size, title = headerText)
@@ -389,16 +394,16 @@ fun LazyListScope.cartVerticalListBlock(
                 )
                 Spacer(Modifier.width(8.dp))
                 Checkbox(
+                    modifier = Modifier
+                        .padding(0.dp)
+                        .size(24.dp).testTag("select_all_button"),
                     checked = selectAll,
                     onCheckedChange = onSelectAllClicked,
                     enabled = true,
                     colors = CheckboxDefaults.colors(
                         checkedColor = Orange500,
                         uncheckedColor = Neutral40
-                    ),
-                    modifier = Modifier
-                        .padding(0.dp)
-                        .size(24.dp)
+                    )
                 )
             }
         }
@@ -429,7 +434,10 @@ fun LazyListScope.cartVerticalListBlock(
                            .background(Pink500),
                        contentAlignment = Alignment.Center
                    ) {
-                       IconButton(onClick = {onRemoveItemClicked(cartItem.cartId)}) {
+                       IconButton(
+                           modifier = Modifier.testTag("delete_cart_button_${cartItem.cartId}"),
+                           onClick = {onRemoveItemClicked(cartItem.cartId)}
+                       ) {
                            Icon(
                                imageVector = Icons.Default.Delete,
                                contentDescription = "Delete",
@@ -744,25 +752,27 @@ fun LazyListScope.filterListSection(
 
     when{
         resource.isLoading || resource.data == null -> {
-            items(count = 4){
-                Column(Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)){
-                    ShimmerRestaurantLargeListCard()
-                    Spacer(Modifier.height(12.dp)
+            items(
+                count = 4,
+                key = { index -> "category_shimmer_$index" }
+            ){
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)){
+                    ShimmerRestaurantLargeListCard(
+                        modifier = Modifier.testTag("category_shimmer_item")
                     )
+                    Spacer(Modifier.height(12.dp))
                 }
             }
         }
 
         resource.errorMessage != null->{
-            item {
+            item(key = "filter_error_state") {
                 EmptySearchContent()
             }
         }
 
         items.isEmpty() -> {
-            item {
+            item(key = "filter_empty_state") {
                 EmptySearchContent()
             }
         }
@@ -785,7 +795,7 @@ fun LazyListScope.cardUserVerticalListBlock(
     onRevealChange: (String, Boolean) -> Unit,
     onRemoveCard: (String) -> Unit
 ) {
-    item(key =headerText) {
+    item(key = headerText) {
         HeaderListBlackTitle(
             title = headerText,
             modifier = Modifier.padding(horizontal = 24.dp)
@@ -820,12 +830,15 @@ fun LazyListScope.cardUserVerticalListBlock(
                             .background(Pink500),
                         contentAlignment = Alignment.Center
                     ) {
-                        IconButton(onClick = {onRemoveCard(card.id)}) {
+                        IconButton(
+                            modifier = Modifier.testTag("delete_button_${card.id}"),
+                            onClick = {onRemoveCard(card.id)}
+                        ) {
                             Icon(
+                                modifier = Modifier.size(28.dp),
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = "Delete",
                                 tint = Neutral10,
-                                modifier = Modifier.size(28.dp)
                             )
                         }
                     }

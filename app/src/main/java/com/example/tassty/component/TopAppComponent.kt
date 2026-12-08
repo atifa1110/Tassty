@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -97,20 +98,20 @@ fun LogoTopAppBar(){
 
 @Composable
 fun TopBarButton(
+    testTag: String = "add_button",
     icon: Any,
     boxColor: Color,
     iconColor: Color,
     onClick: () -> Unit
 ) {
     CircleImageIcon(
+        modifier = Modifier.clickable(onClick = onClick).testTag(testTag)
+            .size(44.dp),
         boxColor = boxColor,
         icon = icon,
         iconSize = 20.dp,
         iconColor = iconColor,
-        contentDescription = "top app bar icon",
-        modifier = Modifier
-            .size(44.dp)
-            .clickable(onClick = onClick)
+        contentDescription = "top app bar icon"
     )
 }
 
@@ -257,11 +258,15 @@ fun CategoryTopAppBar(
     onFilterClick : () -> Unit
 ) {
     CustomBarSpaceBetween(modifier = modifier) {
-        TopBarButton(icon = R.drawable.arrow_left,
+        TopBarButton(
+            testTag = "back_button",
+            icon = R.drawable.arrow_left,
             boxColor = iconBackground, iconColor = LocalCustomColors.current.iconFocused
         ) { onBackClick() }
 
-        TopBarButton(icon = R.drawable.filter,
+        TopBarButton(
+            testTag = "filter_button",
+            icon = R.drawable.filter,
             boxColor =  Orange500, iconColor = Neutral10
         ) { onFilterClick() }
     }
@@ -274,7 +279,9 @@ fun MenuDetailTopAppBar(
     onBackClick : () -> Unit,
 ) {
     CustomBarSpaceBetween(modifier = modifier) {
-        TopBarButton(icon = R.drawable.arrow_left,
+        TopBarButton(
+            testTag = "back_button",
+            icon = R.drawable.arrow_left,
             boxColor = iconBackground, iconColor = LocalCustomColors.current.iconFocused
         ) { onBackClick() }
     }
@@ -308,12 +315,16 @@ fun AddTopAppBar(
     onAddClick : () -> Unit
 ) {
     CustomBarSpaceBetween(modifier = Modifier.statusBarsPadding()) {
-        TopBarButton(icon = R.drawable.arrow_left,
+        TopBarButton(
+            testTag = "back_button",
+            icon = R.drawable.arrow_left,
             boxColor = LocalCustomColors.current.topBarBackgroundColor,
             iconColor = LocalCustomColors.current.iconFocused
         ) { onBackClick() }
 
-        TopBarButton(icon = R.drawable.add,
+        TopBarButton(
+            testTag = "add_button",
+            icon = R.drawable.add,
             boxColor =  Orange500, iconColor = Neutral10
         ) { onAddClick() }
     }
@@ -370,7 +381,9 @@ fun CartTopAppBar(
             textAlign = TextAlign.Start
         )
 
-        TopBarButton(icon = R.drawable.trash,
+        TopBarButton(
+            testTag = "delete_button",
+            icon = R.drawable.trash,
             boxColor =  Pink500, iconColor = Neutral10
         ) { onDeleteClick() }
     }

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -71,9 +72,8 @@ fun RestaurantLargeListCard(
     onClick: () -> Unit
 ){
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth()
+            .clickable(onClick = onClick).testTag("restaurant_large_list_card_${restaurant.id}"),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.cardBackground)
     ) {
@@ -122,7 +122,7 @@ fun RestaurantGridCard (
     onNavigateToDetail: () -> Unit,
 ){
     Card(
-        modifier = Modifier
+        modifier = Modifier.testTag("restaurant_grid_card")
             .width(156.dp)
             .clickable(onClick = onNavigateToDetail),
         shape = RoundedCornerShape(20.dp),
