@@ -43,8 +43,6 @@ import com.example.tassty.component.MenuDetailTopAppBar
 import com.example.tassty.component.ShimmerFoodWideListCard
 import com.example.tassty.component.shimmerLoadingAnimation
 import com.example.tassty.screen.bestseller.HeaderContent
-import com.example.tassty.screen.bestseller.loadingSection
-import com.example.tassty.screen.detailmenu.loadingMenuSection
 import com.example.tassty.screen.detailrestaurant.ShoppingCartBottomBar
 import com.example.tassty.ui.theme.LocalCustomColors
 

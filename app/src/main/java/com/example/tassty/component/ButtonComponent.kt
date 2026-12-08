@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -90,11 +91,11 @@ fun LoadingButtonComponent(
     onClick:() -> Unit,
 ) {
     Button(
-        enabled = enabled,
-        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp),
+        enabled = enabled,
+        onClick = onClick,
         colors = ButtonDefaults.buttonColors(
             containerColor = Orange500,
             contentColor = Neutral10,
@@ -331,6 +332,7 @@ fun QuantityTextButton(
 
 @Composable
 fun QuantityCartContent(
+    cartId : String,
     itemCount: Int,
     enabled: Boolean,
     onIncrement:() -> Unit,
@@ -339,6 +341,7 @@ fun QuantityCartContent(
     Row(verticalAlignment = Alignment.CenterVertically) {
 
         QuantitySmallButton(
+            modifier = Modifier.testTag("decrease_button_$cartId"),
             onClick = onDecrement,
             enabled = enabled,
             icons = Icons.Filled.Remove,
@@ -353,6 +356,7 @@ fun QuantityCartContent(
         )
 
         QuantitySmallButton(
+            modifier = Modifier.testTag("increase_button_$cartId"),
             onClick = onIncrement,
             enabled = true,
             icons = Icons.Filled.Add,
@@ -386,15 +390,16 @@ fun QuantityButton(
 
 @Composable
 fun QuantitySmallButton(
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     enabled: Boolean,
     icons : ImageVector,
     contentDescription: String
 ){
     Button(
+        modifier = modifier.size(24.dp),
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(24.dp),
         contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = LocalCustomColors.current.text,
@@ -415,8 +420,8 @@ fun FloatingAddButton(
     modifier : Modifier = Modifier
 ){
     FloatingActionButton(
-        onClick = onClick,
         modifier = modifier.size(actionSize),
+        onClick = onClick,
         shape = CircleShape,
         containerColor = Neutral100,
         contentColor = Neutral10
@@ -473,6 +478,10 @@ fun FavoriteButton(
     val buttonColor = if(isWishlist) Pink500 else Neutral10
 
     CircleImageIcon(
+        modifier = modifier
+            .size(32.dp)
+            .border(0.5.dp, borderColor, CircleShape)
+            .clickable { onClick() },
         boxColor = buttonColor,
         icon = R.drawable.heart,
         iconColor = iconColor,
@@ -482,9 +491,6 @@ fun FavoriteButton(
         } else {
             "Add to Favorites"
         },
-        modifier = modifier
-            .size(32.dp).border(0.5.dp, borderColor, CircleShape)
-            .clickable { onClick() },
     )
 }
 
@@ -556,14 +562,14 @@ fun RankBadge(
 
 @Composable
 fun TextButton(
+    modifier: Modifier = Modifier,
     text : String,
     textColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit
 ){
     TextButton(
-        onClick = onClick,
         modifier = modifier,
+        onClick = onClick,
         contentPadding = PaddingValues(0.dp)
     ) {
         Text(
@@ -580,7 +586,7 @@ fun ResetButton(
     onClick: () -> Unit,
 ) {
     ButtonComponent(
-        modifier = Modifier.height(44.dp),
+        modifier = Modifier.height(44.dp).testTag("reset_button"),
         enabled = true,
         labelResId = R.string.reset,
         border = BorderStroke(1.dp, LocalCustomColors.current.divider),
@@ -708,17 +714,17 @@ fun BottomModalButton(
         horizontalArrangement = Arrangement.Center
     ) {
         TextButton(
+            modifier = Modifier.weight(0.5f).testTag("no_button"),
             text = noText,
             textColor = noTextColor,
             onClick = onNoClick,
-            modifier = Modifier.weight(0.5f)
         )
 
         TextButton(
+            modifier = Modifier.weight(0.5f).testTag("yes_button"),
             text = yesText,
             textColor = yesTextColor,
             onClick = onYesClick,
-            modifier = Modifier.weight(0.5f)
         )
     }
 }

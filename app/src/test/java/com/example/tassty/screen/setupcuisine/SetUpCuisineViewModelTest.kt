@@ -51,7 +51,7 @@ class SetUpCuisineViewModelTest {
 
     @Test
     fun `when loadCategories error, should emit error event`() = runTest {
-        val errorResponse = DataDummy.categoryResponseError
+        val errorResponse = DataDummy.errorResponse
         every { getAllCategoriesUseCase() } returns flowOf(errorResponse)
 
         viewModel = SetupCuisineViewModel(getAllCategoriesUseCase)

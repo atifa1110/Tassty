@@ -29,6 +29,7 @@ import com.example.tassty.ui.theme.Orange500
 
 @Composable
 fun TermsOfServiceCheckbox(
+    modifier: Modifier = Modifier,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     onTermsClick: () -> Unit
@@ -38,9 +39,9 @@ fun TermsOfServiceCheckbox(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
-                checked = checked,
+            modifier = modifier.padding(0.dp).size(24.dp),
+            checked = checked,
                 onCheckedChange = onCheckedChange,
-                modifier = Modifier.padding(0.dp).size(24.dp),
                 colors = CheckboxDefaults.colors(
                     checkedColor = Orange500,
                     uncheckedColor = Neutral40,

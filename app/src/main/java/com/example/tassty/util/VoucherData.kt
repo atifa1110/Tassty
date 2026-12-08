@@ -30,7 +30,7 @@ object VoucherData {
         ),
         Voucher(
             id = "VOU-002",
-            code = "Vocuher1",
+            code = "Voucher3",
             title = "Chef's Special 15% Off",
             description = "Valid only at 'The Spice Garden' \nrestaurant.",
             discountType = DiscountType.PERCENTAGE,
@@ -43,7 +43,7 @@ object VoucherData {
         ),
         Voucher(
             id = "VOU-003",
-            code = "Voucher1",
+            code = "Voucher3",
             title = "Diskon 20% Semua Restoran",
             description = "Use with GoPay or 7 other options, \nmax Rp15K discount.",
             discountType = DiscountType.PERCENTAGE,

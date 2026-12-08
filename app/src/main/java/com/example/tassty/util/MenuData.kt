@@ -2,6 +2,7 @@ package com.example.tassty.util
 
 import com.example.core.domain.model.Menu
 import com.example.core.domain.model.MenuStatus
+import com.example.core.domain.model.Restaurant
 import com.example.core.domain.model.RestaurantStatus
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.DetailMenuUiModel
@@ -16,7 +17,7 @@ import kotlinx.collections.immutable.toImmutableList
 object MenuPreviewData {
     val menus = listOf(
         Menu(
-            id = "MEN-011",
+            id = "MEN-001",
             name = "Shabu Premium",
             imageUrl = "...",
             description = "Lorem ipsum dolor sit amet...",
@@ -27,8 +28,26 @@ object MenuPreviewData {
             customizable = false,
             maxQuantity = 3,
             stockStatus = "AVAILABLE",
-            restaurant = RestaurantPreviewData.emptyRestaurant,
-            stockLabel = ""
+            restaurant = Restaurant(
+                id = "RES-002",
+                name = "Foodie Heaven",
+                imageUrl = "",
+                fullAddress = "Jl. Raya Bogor No. 5",
+                latitude = -6.2500,
+                longitude = 106.8000,
+                city = "Jakarta",
+                categories = listOf("Fusion", "Nasi", "Seafood"),
+                rank = 1,
+                distance = 4,
+                rating = 4.7,
+                totalReviews = 450,
+                deliveryCost = 10000,
+                deliveryTime = "25-30 min",
+                isOpenFromApi = false,
+                closingTimeServerFromApi = "2026-01-13T15:00:00.000Z"
+            ),
+            stockLabel = "",
+            isWishlist = false
         ),
         Menu(
             id = "MEN-002",
@@ -42,8 +61,26 @@ object MenuPreviewData {
             isAvailable = true,
             maxQuantity = 10,
             stockStatus = "AVAILABLE",
-            restaurant = RestaurantPreviewData.restaurants[1],
-            stockLabel = ""
+            restaurant = Restaurant(
+                id = "RES-002",
+                name = "Foodie Heaven",
+                imageUrl = "",
+                fullAddress = "Jl. Raya Bogor No. 5",
+                latitude = -6.2500,
+                longitude = 106.8000,
+                city = "Jakarta",
+                categories = listOf("Fusion", "Nasi", "Seafood"),
+                rank = 1,
+                distance = 4,
+                rating = 4.7,
+                totalReviews = 450,
+                deliveryCost = 10000,
+                deliveryTime = "25-30 min",
+                isOpenFromApi = false,
+                closingTimeServerFromApi = "2026-01-13T15:00:00.000Z"
+            ),
+            stockLabel = "",
+            isWishlist = false
         )
     )
 

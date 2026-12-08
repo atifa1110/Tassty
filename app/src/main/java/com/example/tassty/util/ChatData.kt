@@ -1,13 +1,47 @@
 package com.example.tassty.util
 
+import com.example.core.domain.model.Chat
+import com.example.core.domain.model.Notification
+import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.ChatUiModel
 import com.example.core.ui.model.MessageUiModel
 import com.example.core.ui.model.NotificationType
 import com.example.core.ui.model.NotificationUiModel
 import com.example.core.ui.model.SenderType
 import okhttp3.internal.toImmutableList
+import java.time.LocalDateTime
 
 object ChatData {
+
+    val notificationModel = listOf(
+        Notification(
+            id = "1",
+            title = "Your order has been taken by the driver!",
+            message = "Your order on its way and should arrive shortly",
+            createdAt = LocalDateTime.now(),
+            isRead = true,
+            type = "ORDER",
+            relatedId = "",
+        ),
+        Notification(
+            id = "2",
+            title = "45% Special Discount for Tassty Membership!",
+            message = "Lorem ipsum dolor sit amet",
+            createdAt = LocalDateTime.now(),
+            isRead = false,
+            type = "DISCOUNT",
+            relatedId = ""
+        ),
+        Notification(
+            id = "3",
+            title = "45% Special Discount for Tassty Membership!",
+            message = "Lorem ipsum dolor sit amet",
+            createdAt = LocalDateTime.now(),
+            isRead = false,
+            type = "DISCOUNT",
+            relatedId = ""
+        )
+    )
     val dummyNotifications = listOf(
         NotificationUiModel(
             id = "1",
@@ -38,30 +72,32 @@ object ChatData {
         )
     ).toImmutableList()
 
-    val dummyChats = listOf(
-        ChatUiModel(
+    val chatsModel = listOf(
+        Chat(
             id = "1",
             senderName = "Lucas Nathan",
             lastMessage = "Your order on its way and should arrive shortly",
             profileImage = "",
-            displayTime = "27/09/24",
+            lastMessageAt = LocalDateTime.now(),
             unreadCount = 2,
             isOnline = true,
             senderType = SenderType.USER,
-            isSwipeActionVisible = false
+            isSeen = false
         ),
-        ChatUiModel(
+        Chat(
             id = "2",
             senderName = "Indah Café",
             lastMessage = "Your order will be prepared and delivered now",
             profileImage = "",
-            displayTime = "27/09/24",
+            lastMessageAt = LocalDateTime.now(),
             unreadCount = 0,
             isOnline = false,
             senderType = SenderType.RESTAURANT,
-            isSwipeActionVisible = false
+            isSeen = false
         )
-    ).toImmutableList()
+    )
+
+    val chatUiModel = chatsModel.map { it.toUiModel() }
 
     val dummyMessages = listOf(
         MessageUiModel(

@@ -3,7 +3,9 @@ package com.example.tassty.screen.verification
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
+import com.example.core.data.model.AppSession
 import com.example.core.data.model.AuthStatus
+import com.example.core.data.model.UserProfile
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.domain.model.OtpTimer
 import com.example.core.domain.usecase.ForgotPasswordUseCase
@@ -74,7 +76,7 @@ class VerificationViewModelTest {
 
     @Before
     fun setup() {
-        coEvery { getAuthStatusUseCase() } returns flowOf(AuthStatus(email = email))
+        coEvery { getAuthStatusUseCase() } returns flowOf(AppSession(user = UserProfile(email = email)))
     }
 
     @Test
@@ -84,7 +86,7 @@ class VerificationViewModelTest {
 
         viewModel.uiState.test {
             val state = awaitState { it.email.isNotEmpty() }
-            assertEquals(DataDummy.dummyAuthStatus.email, state.email)
+            assertEquals(DataDummy.dummyAuthStatus.user.email, state.email)
         }
     }
 
@@ -469,7 +471,7 @@ class VerificationViewModelTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `onResendVerification failed should stop timer and enable resend button`() = runTest {
-        coEvery { getAuthStatusUseCase() } returns flowOf(AuthStatus(email = "luna@tassty.com"))
+        coEvery { getAuthStatusUseCase() } returns flowOf(AppSession(user = UserProfile(email = "luna@tassty.com")))
 
         initViewModel(delay = 60)
 
@@ -536,7 +538,7 @@ class VerificationViewModelTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `onResendVerification failed should stop timer and enable resend button when forgot password `() = runTest {
-        coEvery { getAuthStatusUseCase() } returns flowOf(AuthStatus(email = "luna@tassty.com"))
+        coEvery { getAuthStatusUseCase() } returns flowOf(AppSession(user = UserProfile(email = "luna@tassty.com")))
 
         initViewModel(VerificationType.FORGOT_PASSWORD, delay = 60)
 

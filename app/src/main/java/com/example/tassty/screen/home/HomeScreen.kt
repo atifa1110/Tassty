@@ -73,6 +73,7 @@ import kotlin.collections.orEmpty
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -154,7 +155,7 @@ fun HomeScreen(
         onNavigateToNearbyRestaurant = onNavigateToNearbyRestaurant,
         onCartClick =  onNavigateToDetailMenu,
         onFavoriteClick = { viewModel.onEvent(HomeEvent.OnFavoriteClick(it)) },
-        onRefresh =  {viewModel.onEvent(HomeEvent.OnRefreshToken) },
+        onTokenRefresh =  {viewModel.onEvent(HomeEvent.OnRefreshToken) },
         onPullToRefresh =  {viewModel.onEvent(HomeEvent.OnPullToRefresh) },
     )
 
@@ -193,7 +194,7 @@ fun HomeContent(
     snackHostState : SnackbarHostState,
     uiState: HomeUiState,
     suggestedMenus: LazyPagingItems<MenuUiModel>,
-    onRefresh: () -> Unit,
+    onTokenRefresh: () -> Unit,
     onPullToRefresh : () -> Unit,
     onNavigateToDetail: (String) -> Unit,
     onNavigateToDetailVoucher:(String) -> Unit,
@@ -233,18 +234,21 @@ fun HomeContent(
                     modifier = Modifier.fillMaxSize().matchParentSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    ErrorScreen(onClick = onRefresh)
+                    ErrorScreen(
+                        modifier = Modifier.testTag("error_content"),
+                        onClick = onTokenRefresh)
                 }
             } else {
                 PullToRefreshBox(
                     state = refreshState,
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = onPullToRefresh,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().testTag("pull_refresh_container")
                 ) {
                     LazyColumn(
                         state = scrollState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize()
+                            .testTag("home_lazy_column"),
                         contentPadding = PaddingValues(
                             top = 0.dp,
                             bottom = 32.dp
@@ -267,7 +271,7 @@ fun HomeContent(
                             Divider32()
                         }
                         item(key = "recommend_menu_section") {
-                            RecommendationSection(
+                            RecommendationMenu(
                                 resource = uiState.recommendedMenus,
                                 onFavoriteClicked = onFavoriteClick,
                                 onCartClick = onCartClick,
@@ -399,7 +403,7 @@ fun HeaderSection(
     userName: String,
     onClick: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth().testTag("header_section")) {
         Box(modifier = Modifier
             .fillMaxWidth()
             .height(fixedHeight * 0.5f)
@@ -433,7 +437,7 @@ fun HeaderSection(
                     style = LocalCustomTypography.current.h2Bold
                 )
                 SearchBar(
-                    modifier = Modifier
+                    modifier = Modifier.testTag("search_bar")
                         .padding(top = 16.dp)
                         .clickable(onClick = onClick),
                     onValueChange = {},
@@ -470,10 +474,11 @@ fun CategorySection(
     onNavigateToCategory:(String,String, String) -> Unit
 ){
     val items = resource.data.orEmpty()
+
     when{
         resource.isLoading -> {
             LazyRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("category_loading_section"),
                 contentPadding = PaddingValues(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -488,12 +493,12 @@ fun CategorySection(
         }
 
         resource.errorMessage!= null || items.isEmpty() -> {
-            ErrorListState("") { }
+            ErrorListState(testTag = "category_error_section") { }
         }
 
         else ->{
             LazyRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("category_list_section"),
                 contentPadding = PaddingValues(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -501,8 +506,10 @@ fun CategorySection(
                     CategoryCard(
                         category = category,
                         onClick = {
-                            onNavigateToCategory(category.id,category.name,
-                                category.imageUrl)
+                            onNavigateToCategory(
+                                category.id, category.name,
+                                category.imageUrl
+                            )
                         }
                     )
                 }
@@ -512,7 +519,7 @@ fun CategorySection(
 }
 
 @Composable
-fun RecommendationSection(
+fun RecommendationMenu(
     resource : Resource<ImmutableList<MenuUiModel>>,
     onFavoriteClicked: (MenuUiModel) -> Unit,
     onCartClick: (String) -> Unit,
@@ -521,7 +528,9 @@ fun RecommendationSection(
     val items = resource.data.orEmpty()
     when {
         resource.isLoading -> {
-            ShimmerHorizontalTitleButtonSection {
+            ShimmerHorizontalTitleButtonSection(
+                modifier = Modifier.testTag("recommended_menu_loading_section")
+            ) {
                 items(4) {
                     ShimmerFoodGridCard()
                 }
@@ -531,12 +540,14 @@ fun RecommendationSection(
         resource.errorMessage != null || items.isEmpty() -> {
             ErrorListState(
                 title = stringResource(R.string.recommended_for_you),
+                testTag = "recommended_menu_error_section",
                 onRetry = {}
             )
         }
 
         else -> {
             HorizontalTitleButtonSection(
+                modifier = Modifier.testTag("recommended_menu_list_section"),
                 title = stringResource(R.string.recommended_for_you),
                 onClick = onNavigateToRecommendedMenu
             ) {
@@ -564,7 +575,9 @@ fun RestaurantNearby(
 
     when{
         resource.isLoading ->{
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.testTag("nearby_restaurant_loading_section"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -604,10 +617,11 @@ fun RestaurantNearby(
             }
         }
         resource.errorMessage!=null || items.isEmpty() -> {
-            ErrorListState(title = stringResource(R.string.restos_nearby_you)) { }
+            ErrorListState(title = stringResource(R.string.restos_nearby_you),
+                testTag = "nearby_restaurant_error_section") { }
         }
         else -> {
-            Column(modifier = Modifier.fillMaxWidth(),
+            Column(modifier = Modifier.fillMaxWidth().testTag("nearby_restaurant_map_section"),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 HeaderListTitleButton(
@@ -632,7 +646,9 @@ fun RecommendationRestaurant(
 
     when{
         resource.isLoading -> {
-            ShimmerHorizontalTitleButtonSection {
+            ShimmerHorizontalTitleButtonSection(
+                modifier = Modifier.testTag("recommended_restaurant_loading_section")
+            ) {
                 items(4){
                     ShimmerRestaurantGridCard()
                 }
@@ -642,12 +658,14 @@ fun RecommendationRestaurant(
         resource.errorMessage!=null || items.isEmpty() -> {
             ErrorListState(
                 title = stringResource(R.string.recommended_restaurant),
+                testTag = "recommended_restaurant_error_section",
                 onRetry = {}
             )
         }
 
         else ->{
             HorizontalTitleButtonSection(
+                modifier = Modifier.testTag("recommended_restaurant_list_section"),
                 title = stringResource(R.string.recommended_restaurant),
                 onClick = onNavigateToRecommended
             ) {
@@ -676,7 +694,9 @@ fun TodayDeal(
     val items = resource.data.orEmpty()
     when{
         resource.isLoading -> {
-            ShimmerHorizontalTitleButtonSection {
+            ShimmerHorizontalTitleButtonSection(
+                modifier = Modifier.testTag("voucher_loading_section")
+            ){
                 items(4){
                     ShimmerVoucherLargeCard()
                 }
@@ -684,12 +704,15 @@ fun TodayDeal(
         }
 
         resource.errorMessage!=null || items.isEmpty() -> {
-            ErrorListState(stringResource(R.string.today_deals)) { }
+            ErrorListState(
+                title = stringResource(R.string.today_deals),
+                testTag = "voucher_error_section"
+            ) { }
         }
 
         else ->{
             Column(modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().testTag("voucher_list_section")
                 .background(LocalCustomColors.current.cardBackground)
                 .padding(vertical = 24.dp)
             ) {
@@ -701,7 +724,8 @@ fun TodayDeal(
                         VoucherLargeCard(
                             voucher = voucher,
                             onCardClick = {
-                                onNavigateToDetailVoucher(voucher.id) }
+                                onNavigateToDetailVoucher(voucher.id)
+                            }
                         )
                     }
                 }
@@ -730,6 +754,7 @@ fun LazyListScope.suggestedMenuItems(
             item(key = "suggested_error") {
                 ErrorListState(
                     title = "Suggested menus",
+                    testTag = "suggested_menu_error_section",
                     onRetry = { suggestedMenus.retry() }
                 )
             }
@@ -739,6 +764,7 @@ fun LazyListScope.suggestedMenuItems(
             item(key = "suggested_empty") {
                 ErrorListState(
                     title = "Suggested menus",
+                    testTag = "suggested_menu_error_empty_section",
                     onRetry = { suggestedMenus.refresh() }
                 )
             }
@@ -748,7 +774,9 @@ fun LazyListScope.suggestedMenuItems(
             item(key = "suggested_header") {
                 HeaderListBlackTitle(
                     title = "Suggested menus",
-                    modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                        .padding(bottom = 12.dp)
+                        .testTag("suggested_menu_list_section")
                 )
             }
 
@@ -806,14 +834,17 @@ fun LazyListScope.suggestedMenuItems(
             when (appendState) {
                 is LoadState.Loading -> {
                     item(key = "suggested_append_loading") {
-                        LoadingRowState()
+                        LoadingRowState(
+                            testTag = "loading_suggested_row_section"
+                        )
                     }
                 }
 
                 is LoadState.Error -> {
                     item(key = "suggested_append_error") {
                         ErrorListState(
-                            title = "Gagal memuat menu",
+                            title = "Failed to load menu",
+                            testTag = "suggested_menu_append_error_section",
                             onRetry = { suggestedMenus.retry() }
                         )
                     }
@@ -845,10 +876,9 @@ fun HomeLightPreview() {
                 recommendedRestaurants = Resource(data = RestaurantPreviewData.restaurantUiList),
                 nearbyRestaurants = Resource(data = RestaurantPreviewData.restaurantUiList),
                 todayVouchers = Resource(data = VoucherData.voucherUiModel),
-                recommendedMenus = Resource(data = MenuPreviewData.menuUiList),
-                suggestedMenus = Resource(data = MenuPreviewData.menuUiList),
+                recommendedMenus = Resource(data = MenuPreviewData.menuUiList)
             ),
-            onRefresh = {},
+            onTokenRefresh = {},
             onPullToRefresh = {},
             onNavigateToDetail = {},
             onNavigateToCategory = {_,_,_ ->},

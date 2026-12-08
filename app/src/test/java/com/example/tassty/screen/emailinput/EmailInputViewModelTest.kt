@@ -78,6 +78,8 @@ class EmailInputViewModelTest {
 
             assertNotNull(state.emailError)
             assertFalse(state.isLoading)
+
+            cancelAndIgnoreRemainingEvents()
         }
 
         coVerify(exactly = 0) { forgotPasswordUseCase(any()) }

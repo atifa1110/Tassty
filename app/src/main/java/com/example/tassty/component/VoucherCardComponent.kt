@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -177,19 +178,18 @@ fun VoucherCard(
 @Composable
 fun VoucherSelectorCard(
     voucher : VoucherUiModel,
-    isSelected: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable (
-                onClick = { onCheckedChange(isSelected) }
-            ),
+                onClick = { onCheckedChange(!voucher.isSelected) }
+            ).testTag("voucher_selector_card_${voucher.id}"),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(width= 1.dp, color = if(isSelected) Orange500 else Neutral40),
+        border = BorderStroke(width= 1.dp, color = if(voucher.isSelected) Orange500 else Neutral40),
         colors = CardDefaults.cardColors(
-            containerColor =  if(isSelected) LocalCustomColors.current.selectedOrangeBackground else LocalCustomColors.current.background
+            containerColor =  if(voucher.isSelected) LocalCustomColors.current.selectedOrangeBackground else LocalCustomColors.current.background
         )
     ) {
         Row(
@@ -208,7 +208,7 @@ fun VoucherSelectorCard(
                     title = voucher.title,
                     description = voucher.description
                 )
-                HorizontalDivider(color =  if(isSelected) Neutral40 else Neutral30)
+                HorizontalDivider(color =  if(voucher.isSelected) Neutral40 else Neutral30)
                 DateAndMinTransactionContent(
                     date = voucher.expireLabel,
                     minTransaction = voucher.formatMinOrder
@@ -219,8 +219,8 @@ fun VoucherSelectorCard(
                 verticalArrangement = Arrangement.Center
             ) {
                 Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = onCheckedChange,
+                    checked = voucher.isSelected,
+                    onCheckedChange = null,
                     modifier = Modifier
                         .padding(0.dp)
                         .size(24.dp),
@@ -240,7 +240,8 @@ fun VoucherLargeCard(
     onCardClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier.width(320.dp),
+        modifier = Modifier.width(320.dp).clickable(onClick = onCardClick)
+            .testTag("voucher_large_card"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = LocalCustomColors.current.background
@@ -435,7 +436,7 @@ fun VoucherDiscount(
     }
 }
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 fun PreviewVoucherScreen() {
     Column (
@@ -446,11 +447,10 @@ fun PreviewVoucherScreen() {
     ) {
         VoucherCard(voucher = VoucherData.voucherUiModel[0], status = RestaurantStatus.CLOSED)
         VoucherLargeCard(voucher = VoucherData.voucherUiModel[0], onCardClick = {})
-        //VoucherExtraLargeCard(voucher = VoucherData.voucherUiModel[0])
+        VoucherExtraLargeCard(voucher = VoucherData.voucherUiModel[0], onCardClick = {})
         VoucherSelectorCard(
             voucher = VoucherData.voucherUiModel[0],
             onCheckedChange = {},
-            isSelected = true
         )
     }
 }

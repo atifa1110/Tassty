@@ -322,7 +322,6 @@ class OrderRepositoryImpl @Inject constructor(
                 })
             }.flowOn(Dispatchers.IO)
 
-
     override fun getOrderSummary(orderId: String): Flow<TasstyResponse<Order>> =
         refreshSignal
             .filter { id -> id == orderId }

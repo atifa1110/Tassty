@@ -364,7 +364,7 @@ fun ChatListPreview() {
     Column(Modifier.padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ChatCard(
-            chat = ChatData.dummyChats[0],
+            chat = ChatData.chatUiModel[0],
             onClick = {}
         )
         ShimmerChatCard()

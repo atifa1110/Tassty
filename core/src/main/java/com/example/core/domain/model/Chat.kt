@@ -2,7 +2,6 @@ package com.example.core.domain.model
 
 import com.example.core.ui.model.SenderType
 import java.time.LocalDateTime
-import java.util.Date
 
 data class Chat(
     val id: String,

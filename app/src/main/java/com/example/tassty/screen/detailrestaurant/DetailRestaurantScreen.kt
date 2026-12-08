@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -623,7 +624,7 @@ fun ShoppingCartBottomBar(
 ) {
     Row(modifier = Modifier
         .padding(top = 24.dp, bottom = 36.dp, start = 24.dp, end = 24.dp)
-        .clickable { onCartClick() }
+        .clickable { onCartClick() }.testTag("shopping_cart_bottom_bar")
     ) {
         CartAddItemButton(
             totalPrice = totalPrice,

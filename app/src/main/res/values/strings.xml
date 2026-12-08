@@ -361,5 +361,7 @@
     <string name="pay_now">Pay Now</string>
     <string name="subscription_expired_footer">Your subscription has expired. Choose a plan to continue enjoying Tassty.</string>
     <string name="your_subscription_is_now_active_enjoy_your_exclusive_benefits">Your subscription is now active! Enjoy your exclusive benefits.</string>
+    <string name="failed_to_connect">Failed to connect. Please check \nyour internet connection.</string>
+    <string name="some_lunch_boosters">Some lunch boosters!</string>
 
 </resources>

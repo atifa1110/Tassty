@@ -1,8 +1,10 @@
 package com.example.tassty.util
 
+import com.example.core.domain.model.Category
 import com.example.core.domain.model.OperationalDay
 import com.example.core.domain.model.Restaurant
 import com.example.core.domain.model.RestaurantStatus
+import com.example.core.domain.model.RestaurantWithMenu
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.CategoryUiModel
 import com.example.core.ui.model.DetailRestaurantUiModel
@@ -15,9 +17,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 object RestaurantPreviewData {
-    val categoriesUiModel = listOf(
-        CategoryUiModel(id = "CAT-001", name = "Martabak", imageUrl = ""),
-    ).toImmutableList()
+
+    val category = listOf(
+        Category(id ="CAT-001", name = "Martabak", imageUrl = ""),
+        Category(id="CAT-002", name = "Drink", imageUrl = "")
+    )
+
+    val categoriesUiModel = category.map {  it.toUiModel() }.toImmutableList()
 
     val emptyRestaurant = Restaurant(
         id = "",
@@ -118,7 +124,7 @@ object RestaurantPreviewData {
 
     val restaurantMenuUiModel = listOf(
         RestaurantMenuUiModel(
-            restaurant = restaurants[0].toUiModel(),
+            restaurant = restaurants[1].toUiModel(),
             menus = MenuPreviewData.menuUiList
         )
     )
@@ -143,4 +149,28 @@ object RestaurantPreviewData {
             orderItems = "Hazelnut Latte, Kopi Kenangan Mantan"
         )
     ).toImmutableList()
+
+    val restaurantWithMenu = listOf(
+        RestaurantWithMenu(
+            restaurant = Restaurant(
+                id = "RES-001",
+                name = "Indah Cafe",
+                imageUrl = "",
+                fullAddress = "Jl. Sudirman No. 10",
+                latitude = -6.2088,
+                longitude = 106.8456,
+                city = "Jakarta",
+                categories = listOf("Bakery", "Martabak", "Western"),
+                rank = 0,
+                distance = 4,
+                rating = 4.9,
+                totalReviews = 1250,
+                deliveryCost = 10000,
+                deliveryTime = "10-20 min",
+                isOpenFromApi = true,
+                closingTimeServerFromApi = "2026-01-13T15:00:00.000Z"
+            ),
+            menus = MenuPreviewData.menus
+        )
+    )
 }

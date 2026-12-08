@@ -13,11 +13,15 @@ import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.ChatUiModel
 import com.example.tassty.ChatTab
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -38,18 +42,32 @@ class ChatViewModel @Inject constructor(
     private val _uiEvent = Channel<ChatEvent>()
     val uiEvent = _uiEvent.receiveAsFlow()
 
+    private val chatListStateFlow = getChatListChannelUseCase()
+        .map { chats -> chats.toListState { it.toUiModel() } }
+        .flowOn(Dispatchers.Default)
+
+    private val notificationsStateFlow = getNotificationsUseCase()
+        .map { notifications -> notifications.toListState { it.toUiModel() } }
+        .flowOn(Dispatchers.Default)
+
+    private val chatsWithSwipeFlow = combine(
+        chatListStateFlow,
+        _internalState.map { it.revealedChatIds }.distinctUntilChanged()
+    ) { chatState, revealedIds ->
+        val updatedChats = chatState.data?.map { chat ->
+            chat.copy(isSwipeActionVisible = revealedIds.contains(chat.id))
+        }
+        chatState.copy(data = updatedChats)
+    }.flowOn(Dispatchers.Default).distinctUntilChanged()
+
     val uiState: StateFlow<ChatUiState> = combine(
         _internalState,
-        getChatListChannelUseCase(),
-        getNotificationsUseCase()
+        chatsWithSwipeFlow,
+        notificationsStateFlow,
     ) { internal, chats, notifications ->
         ChatUiState(
-            chats = chats.toListState { domainModel ->
-                domainModel.toUiModel().copy(
-                    isSwipeActionVisible = internal.revealedChatIds.contains(domainModel.id)
-                )
-            },
-            notifications = notifications.toListState{ it.toUiModel() },
+            chats = chats,
+            notifications = notifications,
             isDeleteChatSheetVisible = internal.isDeleteChatSheetVisible,
             isDeleteNotifSheetVisible = internal.isDeleteNotifSheetVisible,
             selectedTab = internal.selectedTab,

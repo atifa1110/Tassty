@@ -9,6 +9,7 @@ import com.example.core.ui.model.RestaurantUiModel
 import com.example.core.ui.model.VoucherUiModel
 import com.example.tassty.screen.detailrestaurant.DetailRestaurantEvent
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 data class HomeUiState(
     val greeting: String = "",
@@ -21,16 +22,13 @@ data class HomeUiState(
     val nearbyRestaurants: Resource<ImmutableList<RestaurantUiModel>> = Resource(),
     val todayVouchers: Resource<ImmutableList<VoucherUiModel>> = Resource(),
     val recommendedMenus: Resource<ImmutableList<MenuUiModel>> = Resource(),
-    val suggestedMenus: Resource<ImmutableList<MenuUiModel>> = Resource(),
-    val collections: ImmutableList<CollectionUiModel>? = null,
+    val collections: ImmutableList<CollectionUiModel>? = persistentListOf(),
 
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val isCollectionSheetVisible: Boolean = false,
-    val isDetailMenuModalVisible: Boolean = false,
     val isAddCollectionSheet: Boolean = false,
     val newCollectionName: String = "",
-    val quantity: Int = 0,
 )
 
 data class HomeContent(
@@ -40,20 +38,13 @@ data class HomeContent(
     val vouchers: Resource<ImmutableList<VoucherUiModel>> = Resource()
 )
 
-data class HomeMenuSection(
-    val recommendedMenus: Resource<ImmutableList<MenuUiModel>> = Resource(),
-    val suggestedMenus: Resource<ImmutableList<MenuUiModel>> = Resource(),
-)
-
 data class HomeUiFlags(
     val isRefreshingToken: Boolean = false,
     val isRefreshing: Boolean = false,
     val isAddCollectionSheet: Boolean = false,
-    val isDetailMenuModalVisible: Boolean = false,
     val isCollectionSheetVisible: Boolean = false,
     val newCollectionName: String = "",
-    val errorMessage: String? = null,
-    val quantity: Int,
+    val errorMessage: String? = null
 )
 
 data class HomeInternalState(
@@ -66,7 +57,6 @@ data class HomeInternalState(
     val menuForCollection: MenuUiModel? = null,
     val selectedCollectionIds: Set<String> = emptySet(),
     val errorMessage: String? = null,
-    val quantity: Int = 1,
     val isEdit: Boolean = false
 )
 

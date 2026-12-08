@@ -34,7 +34,6 @@ import javax.inject.Inject
 
 class OrderNetworkDataSource @Inject constructor(
     private val apiService: OrderApiService,
-    private val supabase: SupabaseClient,
     private val httpClient: HttpClient,
     private val gson: Gson
 ) {

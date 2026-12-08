@@ -62,6 +62,7 @@ camerax = "1.6.2"
 mlkitTextRecognition = "19.0.1"
 desugarJdkLibs = "2.0.4"
 pagingVersion = "3.3.5"
+robolectric = "4.14.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -184,6 +185,9 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 androidx-paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "pagingVersion" }
 androidx-paging-common = { module = "androidx.paging:paging-common", version.ref = "pagingVersion" }
 androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "pagingVersion" }
+androidx-paging-testing = { module = "androidx.paging:paging-testing", version.ref = "pagingVersion" }
+
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -1,6 +1,10 @@
 package com.example.tassty.utils
 
+import com.example.core.data.model.AppSession
+import com.example.core.data.model.AppSettings
 import com.example.core.data.model.AuthStatus
+import com.example.core.data.model.OrderData
+import com.example.core.data.model.UserProfile
 import com.example.core.data.source.remote.network.Meta
 import com.example.core.data.source.remote.network.TasstyResponse
 import com.example.core.domain.model.CartGroup
@@ -11,7 +15,9 @@ import com.example.core.domain.model.OtpTimer
 import com.example.core.domain.model.Restaurant
 import com.example.core.domain.model.Voucher
 import com.example.core.ui.model.MenuUiModel
+import com.example.tassty.util.ChatData
 import com.example.tassty.util.MenuPreviewData
+import com.example.tassty.util.OrderPreviewData
 import com.example.tassty.util.RestaurantPreviewData
 import com.example.tassty.util.UserData
 import com.example.tassty.util.VoucherData
@@ -19,54 +25,7 @@ import kotlin.collections.listOf
 
 object DataDummy {
 
-    val cartDomain =
-        CartGroup(
-            restaurant = RestaurantPreviewData.restaurants[0],
-            menus = listOf(
-                CartItem(
-                    cartId = "CART-001",
-                    menuId = "MEN-002",
-                    name = "Shabu Premium Set",
-                    imageUrl = "https://cdn.example.com/menu/shabu_premium.jpg",
-                    price =  150000,
-                    quantity = 1,
-                    options = "Pilih Varian Kopi: Kenangan Blend\n" +
-                            "Sugar Level: No Sugar\n" +
-                            "Size: Hot Regular\n" +
-                            "Milk Option: Fresh Milk\n" +
-                            "Ice level: Less Ice\n" +
-                            "Syrup: Vanilla Syrup\n"+
-                            "Topping: Whipped Cream Chocolate, Gula Aren",
-                    notes = "es nya dikurangi",
-                    customizable = false,
-                    optionIds = listOf("OPT-001","OPT-002")
-                ),
-                CartItem(
-                    cartId = "CART-002",
-                    menuId = "MEN-005",
-                    name = "Menu 2",
-                    imageUrl = "https://cdn.example.com/menu/shabu_premium.jpg",
-                    price =  150000,
-                    quantity = 1,
-                    options = "Pilih Varian Kopi: Kenangan Blend\n" +
-                            "Sugar Level: No Sugar\n" +
-                            "Size: Hot Regular\n" +
-                            "Milk Option: Fresh Milk\n" +
-                            "Ice level: Less Ice\n" +
-                            "Syrup: Vanilla Syrup\n"+
-                            "Topping: Whipped Cream Chocolate, Gula Aren",
-                    notes = "es nya dikurangi",
-                    customizable = true,
-                    optionIds = listOf("OPT-001","OPT-002")
-                )
-            )
-        )
-
-
-    val addressResponseSuccess = TasstyResponse.Success(
-        data = UserData.addressesDomain,
-        meta = Meta(code = 200, status = "success", message = "")
-    )
+    val cartDomain = OrderPreviewData.cartGroup
 
     val voucherResponseSuccess = TasstyResponse.Success(
         data = VoucherData.voucherDomain,
@@ -78,12 +37,16 @@ object DataDummy {
         meta = Meta(code = 200, status = "success", message = "Order Success")
     )
 
-    val dummyAuthStatus = AuthStatus(
-        name = "Atifa Fiorenza",
-        email = "atifa@example.com",
-        profileImage = "https://photo.url",
-        isDarkMode = true,
-        isLoggedIn = true
+    val dummyAuthStatus = AppSession(
+        appSettings = AppSettings(
+            isDarkMode = true,
+            isLoggedIn = true
+        ),
+        user = UserProfile(
+            name = "Atifa Fiorenza",
+            email = "atifa@example.com",
+            profileImage = "https://photo.url"
+        ),
     )
 
     val logoutResponseSuccess = TasstyResponse.Success(
@@ -140,17 +103,13 @@ object DataDummy {
         meta = Meta(code = 400, status = "error", message = "Reset failed")
     )
 
-    val mockData = listOf(
-        Category(id ="CAT-001", name = "Martabak", imageUrl = ""),
-        Category(id="CAT-002", name = "Drink", imageUrl = "")
-    )
     val categoryResponseSuccess = TasstyResponse.Success(
-        data = mockData,
+        data = RestaurantPreviewData.category,
         meta = Meta(code = 200, status = "success", message = "Get Categories Success")
     )
 
-    val categoryResponseError = TasstyResponse.Error(
-        meta = Meta(code = 200, status = "success", message = "Network Error")
+    val errorResponse = TasstyResponse.Error(
+        meta = Meta(code = 400, status = "error", message = "Network Error")
     )
 
     val menuResponseSuccess = TasstyResponse.Success(
@@ -159,7 +118,7 @@ object DataDummy {
     )
 
     val restResponseSuccess = TasstyResponse.Success(
-        data = emptyList<Restaurant>(),
+        data = RestaurantPreviewData.restaurants,
         meta = Meta(code = 200, status = "success", message = "")
     )
 
@@ -168,4 +127,38 @@ object DataDummy {
         meta = Meta(code = 200, status = "success", message = "")
     )
 
+    val cardDeleteeResponse = TasstyResponse.Success(
+        data = "Card deleted successfully",
+        meta = Meta(code = 200, status = "success", message = "")
+    )
+
+    val cardResponseSuccess = TasstyResponse.Success(
+        data = UserData.cards,
+        meta = Meta(code = 200, status = "success", message = "")
+    )
+
+    val searchResponse = TasstyResponse.Success(
+        data = RestaurantPreviewData.restaurantWithMenu,
+        meta = Meta(code = 200, status = "success", message = "")
+    )
+
+    val filterResponse = TasstyResponse.Success(
+        data = UserData.allFilter,
+        meta = Meta(code = 200, status = "success", message = "")
+    )
+
+    val addressResponse = TasstyResponse.Success(
+        data = UserData.addressesDomain,
+        meta = Meta(code = 200, status = "success", message = "")
+    )
+
+    val chatResponse = TasstyResponse.Success(
+        data = ChatData.chatsModel,
+        meta = Meta(code = 200, status = "success", message = "")
+    )
+
+    val notificationResponse = TasstyResponse.Success(
+        data = ChatData.notificationModel,
+        meta = Meta(code = 200, status = "success", message = "")
+    )
 }

@@ -1,5 +1,7 @@
 package com.example.tassty.util
 
+import com.example.core.domain.model.CartGroup
+import com.example.core.domain.model.CartItem
 import com.example.core.ui.mapper.OrderFilterCategory
 import com.example.core.ui.mapper.toUiModel
 import com.example.core.ui.model.CartGroupUiModel
@@ -110,10 +112,10 @@ object OrderPreviewData {
         )
     ).toImmutableList()
 
-    val cartUiModel = CartGroupUiModel(
-        restaurant = RestaurantPreviewData.restaurants[0].toUiModel(),
+    val cartGroup = CartGroup(
+        restaurant = RestaurantPreviewData.restaurants[0],
         menus = listOf(
-            CartItemUiModel(
+            CartItem(
                 cartId = "CART-001",
                 menuId = "MEN-002",
                 name = "Shabu Premium Set",
@@ -128,20 +130,22 @@ object OrderPreviewData {
                         "Syrup: Vanilla Syrup\n"+
                         "Topping: Whipped Cream Chocolate, Gula Aren",
                 notes = "es nya dikurangi",
-                formatOptions = "Pilih Varian Kopi: Kenangan Blend\n" +
-                        "Sugar Level: No Sugar\n" +
-                        "Size: Hot Regular\n" +
-                        "Milk Option: Fresh Milk\n" +
-                        "Ice level: Less Ice\n" +
-                        "Syrup: Vanilla Syrup\n"+
-                        "Topping: Whipped Cream Chocolate, Gula Aren\n"+
-                        "Notes: es nya dikurangi",
-                isSelected = true,
-                isSwipeActionVisible = false,
+                customizable = true,
+                optionIds = listOf("OPT-001")
+            ),
+            CartItem(
+                cartId = "CART-002",
+                menuId = "MEN-002",
+                name = "Shabu Premium Set",
+                imageUrl = "https://cdn.example.com/menu/shabu_premium.jpg",
+                price =  150000,
+                quantity = 1,
+                options = "",
+                notes = "es nya dikurangi",
                 customizable = false,
                 optionIds = listOf("OPT-001")
             )
         )
     )
-
+    val cartUiModel = cartGroup.toUiModel()
 }

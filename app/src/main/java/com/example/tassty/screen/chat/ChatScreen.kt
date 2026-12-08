@@ -376,7 +376,7 @@ fun ChatLightPreview() {
     TasstyTheme {
         ChatContent(
             uiState = ChatUiState(
-                chats = Resource(data = ChatData.dummyChats),
+                chats = Resource(data = ChatData.chatUiModel),
                 notifications = Resource(data = ChatData.dummyNotifications),
                 selectedTab = ChatTab.CHAT
             ),
@@ -396,7 +396,7 @@ fun ChatDarkPreview() {
     TasstyTheme(darkTheme = true) {
         ChatContent(
             uiState = ChatUiState(
-                chats = Resource(data = ChatData.dummyChats),
+                chats = Resource(data = ChatData.chatUiModel),
                 notifications = Resource(data = ChatData.dummyNotifications),
                 selectedTab = ChatTab.CHAT
             ),

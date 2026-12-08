@@ -21,8 +21,8 @@ fun Voucher.toUiModel(): VoucherUiModel {
 
     return VoucherUiModel(
         id = this.id,
-        code=this.code,
-        title=this.title,
+        code = this.code,
+        title = this.title,
         description=this.description,
         discountType=this.discountType,
         discountValue=this.discountValue,

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -90,6 +91,7 @@ fun StatusModalContent(
         Spacer(Modifier.height(10.dp))
 
         Text(
+            modifier = Modifier.testTag("subtitle_message"),
             text = subtitle,
             style = LocalCustomTypography.current.bodyMediumRegular,
             color = LocalCustomColors.current.text,
@@ -252,7 +254,7 @@ fun HeaderListItemCountTitleButton(
     Header(modifier = modifier) {
         ItemCountTitleText(itemCount = itemCount, title = title)
         Text(
-            modifier = Modifier.clickable(onClick = onClick),
+            modifier = Modifier.clickable(onClick = onClick).testTag("text_button"),
             text = textButton,
             style = LocalCustomTypography.current.bodyMediumMedium,
             color = Orange500
@@ -378,11 +380,7 @@ fun HeaderModalTitleSubtitle(
     @StringRes subtitle: Int,
     content: @Composable () -> Unit
 ){
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .then(modifier),
+    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -414,8 +412,7 @@ fun HeaderModalTitle(
 ){
     Row(modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 24.dp)
-        .then(modifier),
+        .padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -451,7 +448,7 @@ fun DateHeader(date: String) {
     }
 }
 
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 fun PreviewHeader(){
     Column (Modifier
