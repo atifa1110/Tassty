@@ -15,12 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.data.source.remote.network.Resource
+import com.example.tassty.R
 import com.example.tassty.component.*
 import com.example.tassty.ui.theme.LocalCustomColors
 import com.example.tassty.ui.theme.LocalCustomTypography
@@ -117,13 +120,14 @@ fun CategoryContent(
     Scaffold (
         containerColor = background
     ){ paddingValues ->
-        BoxWithConstraints(modifier = Modifier.padding(paddingValues)
+        BoxWithConstraints(modifier = Modifier
+            .padding(paddingValues)
             .fillMaxSize()
         ) {
             val screenHeight = maxHeight
             LazyColumn(
                 state = scrollState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag("category_lazy_column"),
                 contentPadding = PaddingValues(bottom = 32.dp)
             ) {
                 item(key = "header_content") {
@@ -214,6 +218,7 @@ fun HeaderContent(
                 .align(Alignment.BottomCenter)
         ) {
             SearchBar(
+                modifier = Modifier.testTag("search_bar"),
                 value = query,
                 onValueChange = onQueryChange
             )
@@ -236,13 +241,15 @@ fun CategoryHeader(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ){
             Text(
+                modifier = Modifier.testTag("category_title"),
                 text = title,
                 style = LocalCustomTypography.current.h3Bold,
                 color = LocalCustomColors.current.headerText
             )
 
             Text(
-                text = "Some lunch boosters!",
+                modifier = Modifier.testTag("category_subtitle"),
+                text = stringResource(R.string.some_lunch_boosters),
                 style = LocalCustomTypography.current.bodySmallMedium,
                 color = LocalCustomColors.current.text
             )
@@ -257,19 +264,40 @@ fun CategoryHeader(
 @Composable
 fun CategoryLightPreview() {
     TasstyTheme {
+        val  uiState = CategoryUiState(
+            restaurants = Resource(data = RestaurantPreviewData.restaurantMenuUiModel),
+            activeFilters = UserData.defaultFilter,
+            modesOptions = UserData.modeFilterUi,
+            ratingsOptions = UserData.ratingFilterUi,
+            cuisineOptions = UserData.cuisineFilterUi,
+        )
+
         CategoryContent(
             categoryName = "Ramen",
             imageUrl = "",
-            uiState = CategoryUiState(
-                restaurants = Resource(data = RestaurantPreviewData.restaurantMenuUiModel),
-                activeFilters = UserData.defaultFilter
-            ),
+            uiState = uiState,
             onFilterClick = {},
             onSortClick = {},
             onQueryChange = {},
             onNavigateToDetail = {},
             onNavigateBack = {}
         )
+
+        CustomBottomSheet(
+            visible = uiState.isFilterSheetVisible,
+            dismissOnClickOutside = false,
+            onDismiss = {}
+        ) {
+            FilterContent(
+                rupiahPriceRanges = uiState.priceRanges,
+                restoRatingsOptions = uiState.ratingsOptions,
+                modesOptions = uiState.modesOptions,
+                cuisineOption = uiState.cuisineOptions,
+                onUpdateDraftFilter = {category,key-> },
+                onApplyFilter = {},
+                onResetFilter = {}
+            )
+        }
     }
 }
 

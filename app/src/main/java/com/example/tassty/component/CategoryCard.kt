@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.core.ui.model.CategoryUiModel
 import com.example.tassty.ui.theme.LocalCustomColors
@@ -21,6 +22,7 @@ fun CategoryCard(
     onClick:() -> Unit
 ) {
     Box(modifier = Modifier.clickable(onClick = onClick)
+        .testTag("category_card")
             .clip(CircleShape)
             .border(
                 width = 1.dp,
@@ -33,7 +35,7 @@ fun CategoryCard(
     ) {
        CategoryImageCircle(
            categoryName = category.name,
-           imageUrl=category.imageUrl
+           imageUrl= category.imageUrl
        )
     }
 }
