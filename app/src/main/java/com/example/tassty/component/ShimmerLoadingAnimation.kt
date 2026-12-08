@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.tassty.ui.theme.LocalCustomTypography
@@ -87,10 +88,11 @@ fun Modifier.shimmerLoadingAnimation(
 
 @Composable
 fun ShimmerHorizontalTitleButtonSection(
+    modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -127,7 +129,7 @@ fun ShimmerHorizontalTitleButtonSection(
 @Composable
 fun ShimmerGridMenuListPlaceholder() {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("suggested_menu_loading_section"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Spacer(

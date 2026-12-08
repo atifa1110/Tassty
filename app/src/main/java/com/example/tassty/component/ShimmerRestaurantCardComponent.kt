@@ -108,9 +108,11 @@ fun ShimmerRestaurantTinyGridCard (){
 }
 
 @Composable
-fun ShimmerRestaurantLargeListCard(){
+fun ShimmerRestaurantLargeListCard(
+    modifier: Modifier = Modifier
+){
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = LocalCustomColors.current.cardBackground)
     ) {
