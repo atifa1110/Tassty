@@ -69,6 +69,11 @@ android {
         buildConfig = true
         viewBinding = true
     }
+    testOptions{
+        unitTests{
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -159,6 +164,7 @@ dependencies {
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.paging.common)
+    testImplementation(libs.androidx.paging.testing)
 
     implementation(libs.canhub.cropper)
     implementation(libs.kotlinx.collections.immutable)
@@ -166,6 +172,9 @@ dependencies {
     implementation(libs.maps.utils)
 
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.ui.test.manifest)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
     testImplementation(libs.mockk.agent)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
